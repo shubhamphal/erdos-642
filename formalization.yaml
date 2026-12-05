@@ -1,0 +1,300 @@
+version: "v0.4"
+
+project:
+  name: "erdos-642"
+  description: >
+    Complete Lean 4 and Mathlib formalization resolving Erdos Problem 642 in the negative,
+    refuting the conjecture of Hamburger and Szegedy (recorded by Chen, Erdos, and Staton in 1996
+    and by Erdos in 1997) that the maximum number maxEdges n of edges in an n-vertex simple graph
+    whose cycles all have strictly fewer chords than vertices is O(n). We prove that
+    (maxEdges n : Real) / n diverges to +infinity along atTop (tendsto_maxEdges_div_atTop), whence
+    no uniform linear bound exists (not_uniform_edge_bound) and maxEdges n is not O(n)
+    (not_erdos_642). By induction on r >= 3 via a depth-L distance-g coloring tower, uniform
+    random-bijection attachment preserving local connected tree-sparsity, and a multi-scale
+    boundary-potential inequality with supercritical connected-component damping, we construct for
+    all r >= 3, R >= 2, girth threshold g_0, and size threshold M_min a finite simple bipartite
+    chord-light graph on Sum (Fin nA) (Fin M) with M >= M_min, R * nA <= M, uniform right degree
+    r, pairwise distinct right neighborhoods, and girth strictly greater than g_0
+    (exists_bipartite_chordLight_highGirth), and deduce bipartite chord-light graphs of
+    arbitrarily large minimum degree and girth (exists_bipartite_chordLight_minDegree_highGirth),
+    together with foundational properties, the tripartite lower bound 3 * n - 7 <= maxEdges n for
+    n >= 6, exact values for 0 <= n <= 6, bipartite small-set doubling rigidity, and a
+    self-contained sub-exponential upper bound 12 * n * exp(sqrt(2 * log 3 * log n)) for n >= 3.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math.CO"
+  msc2020:
+    - "05C35"
+    - "05C38"
+    - "05C65"
+    - "05D40"
+
+sources:
+  - title: "Dense High-Girth Graphs Whose Cycles Have Strictly Fewer Chords Than Vertices"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/erdos_642.pdf"
+    relationship: "other"
+    note: >
+      Accompanying self-contained 18-page AMS paper (LaTeX source at paper/erdos_642.tex) proving
+      the divergence maxEdges n / n -> +infinity and negative resolution of Erdos Problem 642, the
+      all-degree high-girth unbalanced bipartite chord-light construction and high-minimum-degree
+      corollary, the depth-L distance-g coloring tower dichotomy, uniform random-bijection
+      connected tree-sparsity, multi-scale supercritical boundary-potential amortization, the
+      tripartite lower bound 3 * n - 7 <= maxEdges n for n >= 6, exact values for 0 <= n <= 6,
+      bipartite small-set doubling rigidity, and the self-contained sub-exponential upper bound,
+      aligned 1-to-1 with both public definitions and all 21 exported theorems of Erdos642.lean.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Proof of a conjecture of Bollobas on nested cycles"
+    authors:
+      - "Guantao Chen"
+      - "Paul Erdos"
+      - "William Staton"
+    type: "paper"
+    location: "https://doi.org/10.1006/jctb.1996.0005"
+    relationship: "background"
+    note: >
+      Journal of Combinatorial Theory, Series B 66 (1996), no. 1, 38-43; records the problem of
+      Hamburger and Szegedy asking whether every n-vertex graph whose cycles all have strictly
+      fewer chords than vertices has O(n) edges, and proves the upper bound O(n^{3/2}).
+  - title: "Some recent problems and results in graph theory"
+    authors:
+      - "Paul Erdos"
+    type: "paper"
+    location: "https://doi.org/10.1016/S0012-365X(96)00044-1"
+    relationship: "background"
+    note: >
+      Discrete Mathematics 164 (1997), no. 1-3, 81-85 (p. 84); restates the open problem of
+      Hamburger and Szegedy on the extremal edge count f(n) of n-vertex chord-light graphs.
+  - title: "Erdos Problem #642"
+    authors:
+      - "Thomas F. Bloom"
+    type: "web"
+    location: "https://www.erdosproblems.com/642"
+    relationship: "background"
+    note: >
+      Erdos Problems entry 642 (last edited January 28, 2026), cataloguing the question of
+      Hamburger and Szegedy on whether f(n) = O(n) together with the known upper bounds.
+  - title: "Cycles with many chords"
+    authors:
+      - "Nemanja Draganic"
+      - "Abhishek Methuku"
+      - "David Munha Correia"
+      - "Benny Sudakov"
+    type: "paper"
+    location: "https://doi.org/10.1002/rsa.21207"
+    relationship: "background"
+    note: >
+      Random Structures and Algorithms 65 (2024), no. 1, 3-16; establishes the polylogarithmic
+      upper bound f(n) = O(n (log n)^8) for graphs whose cycles all have strictly fewer chords
+      than vertices.
+  - title: "Cycles with almost linearly many chords"
+    authors:
+      - "Nemanja Draganic"
+      - "Antonio Girao"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2601.08769"
+    relationship: "background"
+    note: >
+      Preprint (2026), arXiv:2601.08769; proves that sufficiently large constant minimum degree
+      guarantees a cycle of some length l with Omega(l / (log l)^c) chords.
+  - title: "Lollipops, dense cycles and chords"
+    authors:
+      - "Zdenek Dvorak"
+      - "Beatriz Martins"
+      - "Stephan Thomasse"
+      - "Nicolas Trotignon"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2502.04726"
+    relationship: "background"
+    note: >
+      Preprint (2025), arXiv:2502.04726; background on structural sufficient conditions forcing
+      dense cycles and cycles with many chords.
+
+status:
+  scope: >
+    Complete, self-contained formalization of the chord-light predicate
+    CyclesHaveMoreVerticesThanChords and extremal function maxEdges on Fin n, foundational
+    properties (acyclicity, injective comap invariance, attainment, binomial cap, and uniform
+    linear-bound equivalence), the complete tripartite lower bound 3 * n - 7 <= maxEdges n for
+    n >= 6, the exact values maxEdges 0 through maxEdges 6, bipartite small-set doubling rigidity
+    and the self-contained sub-exponential upper bound 12 * n * exp(sqrt(2 * log 3 * log n)) for
+    n >= 3, the all-degree inductive construction of finite simple high-girth strongly unbalanced
+    bipartite chord-light graphs with uniform right degree r >= 3 and pairwise distinct right
+    neighborhoods, vertex-pruned bipartite chord-light graphs of arbitrarily large minimum degree
+    and girth, divergence of (maxEdges n : Real) / n to +infinity, and unconditional refutation of
+    maxEdges n = O(n) (Erdos Problem 642).
+  completeness: "complete"
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind proving and verification pipeline"
+      tool_setup: >
+        Gemini system performing proof construction, Lean 4 formalization against Mathlib, kernel
+        and axiom verification, comparator checking, and AMS paper preparation.
+      scope: >
+        Depth-L distance-g coloring tower dichotomy, uniform random-bijection local connected
+        tree-sparsity and degree-3 configuration-model base case, multi-scale supercritical
+        connected-component damping and boundary-potential induction for all r >= 3, minimum-degree
+        pruning and divergence of maxEdges n / n refuting Erdos Problem 642, exact small values
+        maxEdges 0..6, tripartite lower bound, bipartite small-set doubling rigidity and
+        sub-exponential upper bound, Lean 4 formalization in Erdos642.lean, and companion paper
+        paper/erdos_642.tex.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >
+    Verified statement fidelity of CyclesHaveMoreVerticesThanChords, maxEdges, and all 21 exported
+    theorems against the problem of Hamburger and Szegedy (Chen-Erdos-Staton 1996, Erdos 1997, and
+    Erdos Problem 642), checked zero-sorry zero-warning and standard-axiom-only compilation under
+    mathlibStandardSet linters at default heartbeat budget, verified Challenge.lean against
+    Solution.lean with the official Lean comparator, independently verified all finite exact values
+    and rational parameter tables, and checked declaration and proof alignment with
+    paper/erdos_642.tex.
+
+dependencies:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  mathlib: "v4.35.0-rc2"
+
+entrypoints:
+  - "Erdos642"
+
+alignment:
+  definitions:
+    - source: "Section 1, Eq. (1)"
+      lean: "Erdos642.CyclesHaveMoreVerticesThanChords"
+      module: "Erdos642"
+      status: "exact"
+      note: "Chord-light predicate requiring every simple cycle c of G to have strictly fewer chords than c.length."
+    - source: "Section 1, Eq. (1)"
+      lean: "Erdos642.maxEdges"
+      module: "Erdos642"
+      status: "exact"
+      note: "Extremal edge count f(n) defined as the supremum of G.edgeSet.ncard over chord-light simple graphs on Fin n."
+  statements:
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.cyclesHaveMoreVerticesThanChords_of_isAcyclic"
+      module: "Erdos642"
+      status: "exact"
+      note: "Every acyclic simple graph is chord-light."
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.cyclesHaveMoreVerticesThanChords_comap"
+      module: "Erdos642"
+      status: "exact"
+      note: "Chord-lightness is preserved under pullback along an injective vertex map."
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.le_maxEdges"
+      module: "Erdos642"
+      status: "exact"
+      note: "Every chord-light simple graph G on Fin n satisfies G.edgeSet.ncard <= maxEdges n."
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.exists_maxEdges"
+      module: "Erdos642"
+      status: "exact"
+      note: "For every n, there exists a chord-light simple graph on Fin n attaining maxEdges n edges."
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.maxEdges_le_choose_two"
+      module: "Erdos642"
+      status: "exact"
+      note: "Binomial upper bound maxEdges n <= n.choose 2 for every n."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_zero"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 0 = 0."
+    - source: "Proposition 6.1, Section 6.1"
+      lean: "Erdos642.isBigO_iff_uniform_edge_bound"
+      module: "Erdos642"
+      status: "exact"
+      note: "Equivalence between maxEdges n = O(n) along atTop and a uniform linear bound C * n on all chord-light graphs."
+    - source: "Proposition 6.2, Section 6.1"
+      lean: "Erdos642.three_mul_sub_seven_le_maxEdges"
+      module: "Erdos642"
+      status: "exact"
+      note: "Complete tripartite lower bound 3 * n - 7 <= maxEdges n for all n >= 6 via K_{1, 2, n - 3}."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_one"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 1 = 0."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_two"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 2 = 1."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_three"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 3 = 3."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_four"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 4 = 6."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_five"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 5 = 9 (K_5 minus one edge)."
+    - source: "Proposition 6.2, Table 3, Section 6.1"
+      lean: "Erdos642.maxEdges_six"
+      module: "Erdos642"
+      status: "exact"
+      note: "Exact evaluation maxEdges 6 = 11 (attained by K_{1, 2, 3})."
+    - source: "Theorem 1.4, Section 6.2"
+      lean: "Erdos642.exists_degree_le_seven_of_doubling"
+      module: "Erdos642"
+      status: "exact"
+      note: "Every nonempty finite bipartite chord-light graph with factor-2 doubling on small monochromatic sets has a vertex of degree at most 7."
+    - source: "Theorem 1.5, Eq. (4), Section 6.2"
+      lean: "Erdos642.maxEdges_le_subexp"
+      module: "Erdos642"
+      status: "exact"
+      note: "Self-contained upper bound maxEdges n <= 12 * n * exp(sqrt(2 * log 3 * log n)) for all n >= 3."
+    - source: "Theorem 1.2, Section 5.3"
+      lean: "Erdos642.exists_bipartite_chordLight_highGirth"
+      module: "Erdos642"
+      status: "exact"
+      note: "For all r >= 3, R >= 2, g_0, and M_min, existence of a finite simple bipartite chord-light graph on Sum (Fin nA) (Fin M) with M >= M_min, R * nA <= M, uniform right degree r, distinct right neighborhoods, and girth > g_0."
+    - source: "Corollary 1.3, Section 5.3"
+      lean: "Erdos642.exists_bipartite_chordLight_minDegree_highGirth"
+      module: "Erdos642"
+      status: "exact"
+      note: "For all d >= 1 and g_0, existence of a finite simple bipartite chord-light graph of minimum degree >= d and girth > g_0."
+    - source: "Theorem 1.1, Eq. (2), Section 5.3"
+      lean: "Erdos642.tendsto_maxEdges_div_atTop"
+      module: "Erdos642"
+      status: "exact"
+      note: "Divergence (maxEdges n : Real) / n -> +infinity as n -> +infinity."
+    - source: "Theorem 1.1, Section 5.3"
+      lean: "Erdos642.not_uniform_edge_bound"
+      module: "Erdos642"
+      status: "exact"
+      note: "Nonexistence of a constant C with (maxEdges n : Real) <= C * n for all n."
+    - source: "Theorem 1.1, Section 5.3"
+      lean: "Erdos642.not_erdos_642"
+      module: "Erdos642"
+      status: "exact"
+      note: "Negative resolution of Erdos Problem 642: (fun n => (maxEdges n : Real)) is not O(n) along atTop."

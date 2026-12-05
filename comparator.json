@@ -1,0 +1,33 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos642.cyclesHaveMoreVerticesThanChords_of_isAcyclic",
+    "Erdos642.cyclesHaveMoreVerticesThanChords_comap",
+    "Erdos642.le_maxEdges",
+    "Erdos642.exists_maxEdges",
+    "Erdos642.maxEdges_le_choose_two",
+    "Erdos642.maxEdges_zero",
+    "Erdos642.isBigO_iff_uniform_edge_bound",
+    "Erdos642.three_mul_sub_seven_le_maxEdges",
+    "Erdos642.maxEdges_one",
+    "Erdos642.maxEdges_two",
+    "Erdos642.maxEdges_three",
+    "Erdos642.maxEdges_four",
+    "Erdos642.maxEdges_five",
+    "Erdos642.maxEdges_six",
+    "Erdos642.exists_degree_le_seven_of_doubling",
+    "Erdos642.maxEdges_le_subexp",
+    "Erdos642.exists_bipartite_chordLight_highGirth",
+    "Erdos642.exists_bipartite_chordLight_minDegree_highGirth",
+    "Erdos642.tendsto_maxEdges_div_atTop",
+    "Erdos642.not_uniform_edge_bound",
+    "Erdos642.not_erdos_642"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

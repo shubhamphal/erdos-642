@@ -1,0 +1,733 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\raggedbottom
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\makeatletter
+\newenvironment{namedproof}[1][Proof]{%
+  \par\pushQED{\qed}\normalfont\topsep6pt plus6pt\relax
+  \trivlist\item[\hskip\labelsep\itshape #1\@addpunct{.}]\ignorespaces
+}{%
+  \popQED\endtrivlist\@endpefalse
+}
+\makeatother
+
+\newcommand{\leandecl}[1]{{\ttfamily\small #1}}
+
+\title[Dense High-Girth Chord-Light Graphs]{Dense High-Girth Graphs Whose Cycles Have\\Strictly Fewer Chords Than Vertices}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05C35, 05C38; Secondary 05C65, 05D40}
+\keywords{Cycles with chords, chord-light graphs, extremal graph theory, high-girth bipartite graphs, distance coloring, Erdos Problem 642, Lean formalization}
+
+\begin{document}
+
+\begin{abstract}
+Call a simple graph $G$ \emph{chord-light} if every simple cycle $C$ of $G$ contains strictly fewer chords than vertices, equivalently if $\lvert E(G[V(C)]) \rvert < 2 \lvert V(C) \rvert$ for every cycle $C$, and let $f(n)$ denote the maximum number of edges in a chord-light simple graph on $n$ vertices. We prove that $f(n) / n \to +\infty$ as $n \to \infty$, so $f(n)$ is not $O(n)$. This answers in the negative a problem of Hamburger and Szegedy asking whether every $n$-vertex chord-light graph has $O(n)$ edges. More strongly, for every integer $r \ge 3$, every integer $R \ge 2$, and every integer $g_0 \ge 3$, we construct arbitrarily large finite simple bipartite chord-light graphs on bipartition $(A, B)$ of girth strictly greater than $g_0$ in which $R \lvert A \rvert \le \lvert B \rvert$ and the neighborhoods of vertices in $B$ are pairwise distinct $r$-element subsets of $A$, achieving average degree $2 r \lvert B \rvert / (\lvert A \rvert + \lvert B \rvert) \ge 2 r R / (R + 1)$. Vertex pruning yields finite simple bipartite chord-light graphs of arbitrarily large minimum degree and arbitrarily large girth. We complement the construction with the tripartite baseline $f(n) \ge 3 n - 7$ for all $n \ge 6$, the exact values of $f(n)$ for $0 \le n \le 6$, a bipartite small-set doubling rigidity bound, and a self-contained upper bound $f(n) \le 12 n \exp(\sqrt{2 \log 3 \cdot \log n})$ for all $n \ge 3$. All proofs are elementary and are formalized end to end in Lean with Mathlib using only standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+Let $G = (V, E)$ be a finite simple graph. A \emph{chord} of a simple cycle $C$ in $G$ is an edge $e \in E(G) \setminus E(C)$ whose two endpoints both belong to $V(C)$. Because a cycle $C$ of length $\ell \ge 3$ has $\ell$ vertices and $\ell$ cycle edges, $C$ has strictly fewer than $\ell$ chords if and only if the induced subgraph $G[V(C)]$ satisfies $\lvert E(G[V(C)]) \rvert \le 2 \ell - 1$. We say that $G$ is \emph{chord-light} if every simple cycle $C$ of $G$ has strictly fewer chords than vertices, and write
+\begin{equation}
+f(n) = \max\bigl\{\lvert E(G) \rvert : G \text{ is a chord-light simple graph on } n
+\text{ vertices}\bigr\} \tag{1}
+\end{equation}
+
+for each integer $n \ge 0$.
+
+The asymptotic behavior of $f(n)$ was posed by Hamburger and Szegedy and recorded by Chen, Erdos, and Staton \cite{ref2} and by Erdos \cite[p. 84]{ref7}; it is catalogued by Bloom \cite{ref1} as Erdos Problem 642. Classical results of Thomassen \cite{ref12} and Chen, Erdos, and Staton \cite{ref2}, together with structural work of Kuhn and Osthus \cite{ref10}, Dvorak, Martins, Thomasse, and Trotignon \cite{ref5}, and the survey of Gould \cite{ref8}, show that moderate average or minimum degree forces cycles with many chords, and it remained open whether $f(n) = O(n)$. On the upper-bound side, Chen, Erdos, and Staton \cite{ref2} proved $f(n) = O(n^{3/2})$ and Draganic, Methuku, Munha Correia, and Sudakov \cite{ref4} established the polylogarithmic bound $f(n) = O(n (\log n)^8)$; moreover, Draganic and Girao \cite{ref3} proved that sufficiently large constant minimum degree $\delta(G) \ge C$ guarantees a cycle of some length $\ell$ with $\Omega(\ell / (\log \ell)^c)$ chords. On the lower-bound side, the complete tripartite graph $K_{1, 2, n - 3}$ gives $f(n) \ge 3 n - 7$ for $n \ge 6$, whereas the layered bipartite constructions of Pyber, Rodl, and Szemeredi \cite{ref11} (and the regular-subgraph framework of Janzer and Sudakov \cite{ref9}) that avoid $3$-regular subgraphs with $\Omega(n \log \log n)$ edges are not chord-light: excursions across a bounded number of unseparated layers combine to produce cycles with at least $(3/2) \ell$ chords.
+
+Our main result refutes the linear bound $f(n) = O(n)$ unconditionally and shows that the optimal edge-to-vertex ratio $f(n) / n$ diverges to $+\infty$.
+
+\begin{theorem}
+As $n \to \infty$, the extremal function $f(n)$ satisfies
+\begin{equation}
+\lim_{n \to \infty} \frac{f(n)}{n} = +\infty. \tag{2}
+\end{equation}
+In particular, there is no real constant $C$ such that $f(n) \le C n$ for all $n \ge 0$, and $f(n)$ is not $O(n)$ as $n \to \infty$.
+\end{theorem}
+
+Theorem 1.1 is derived from an inductive family of highly unbalanced, arbitrarily high-girth bipartite incidence graphs of simple $r$-uniform hypergraphs, in which every vertex on the larger side $B$ has exact degree $r$ and every cycle has strictly fewer chords than vertices.
+
+\begin{theorem}
+Let $r \ge 3$, $R \ge 2$, $g_0 \ge 0$, and $M_{\min} \ge 0$ be integers. There exist integers $n_A \ge 1$ and $M \ge M_{\min}$ and a finite simple bipartite graph $G$ on vertex set $A \sqcup B$ with $\lvert A \rvert = n_A$ and $\lvert B \rvert = M$ satisfying:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item imbalance: $R n_A \le M$;
+\item right-side uniformity: $\deg_G(b) = r$ for every $b \in B$;
+\item hypergraph simplicity: $N_G(b_1) \neq N_G(b_2)$ for all distinct $b_1, b_2 \in B$;
+\item high girth: every simple cycle of $G$ has length strictly greater than $g_0$;
+\item chord-lightness: every simple cycle of $G$ has strictly fewer chords than vertices.
+\end{enumerate}
+\end{theorem}
+
+Because a graph supplied by Theorem 1.2 has $r M$ edges on $n_A + M \le (1 + R^{-1}) M$ vertices, its average degree is at least $2 r R / (R + 1)$, which approaches $2 r$ as $R \to \infty$ while its girth exceeds $g_0$ (in the spirit of Erdos \cite{ref6}, where high girth coexists with large global chromatic or density parameters). Taking $r = \max(3, 2 d)$ and $R = 2$ gives more than $(d - 1) (n_A + M)$ edges, so iterative deletion of vertices of degree less than $d$ yields an immediate minimum-degree consequence.
+
+\begin{corollary}
+For all integers $d \ge 1$ and $g_0 \ge 0$, there exist an integer $n \ge d + 1$ and a finite simple bipartite chord-light graph $G$ on $n$ vertices of minimum degree $\delta(G) \ge d$ in which every simple cycle has length strictly greater than $g_0$.
+\end{corollary}
+
+Corollary 1.3 shows that the minimum-degree theorem of Draganic and Girao \cite{ref3}, which finds a cycle of length $\ell$ with $\Omega(\ell / (\log \ell)^c)$ chords whenever $\delta(G) \ge C$, cannot be strengthened to yield a cycle with at least $\ell$ chords under any constant minimum-degree hypothesis $\delta(G) \ge d$, even for bipartite graphs of arbitrarily high girth; whether sufficiently large constant minimum degree forces a cycle of some length $\ell$ with at least $\varepsilon \ell$ chords for a fixed constant $\varepsilon \in (0, 1)$ remains open.
+
+To explain why standard layered bipartite constructions fail and how our induction overcomes that obstruction, note first that if $G$ is bipartite on $(A, B)$ and every $b \in B$ has exact degree $r$, then for any simple cycle $C$ with $S_0 = V(C) \cap A$, $B_0 = V(C) \cap B$, and $\lvert S_0 \rvert = \lvert B_0 \rvert = s$, the condition $\lvert E(G[V(C)]) \rvert < 2 \lvert V(C) \rvert = 4 s$ reduces to $\lvert E_G(S_0, B_0) \rvert \le 4 s - 1$. In a one-step augmentation that passes from right-degree $r$ to $r + 1$ by attaching each vertex $b$ of a degree-$r$ gadget $G_\alpha = (A_\alpha, B_\alpha)$ to a single hub in a top set $Z$, a cycle $C$ achieves $\lvert S_0 \cap A_\alpha \rvert + \lvert S_0 \cap Z \rvert$ vertices on the left while acquiring both internal gadget edges $E_{G_\alpha}(S_\alpha, B_\alpha)$ and hub-attachment edges between $S_0 \cap Z$ and $B_\alpha$. Across the fragment of $C$ inside $G_\alpha$, the intersection $C \cap G_\alpha$ splits into $p_\alpha$ vertex-disjoint simple paths with endpoints in $B_\alpha$. Each such path leaves and re-enters $G_\alpha$ through hub vertices in $S_0 \cap Z$, potentially contributing an additive boundary excess $C_r p_\alpha$ over the bulk density $(4 - \eta_r) \lvert S_\alpha \rvert$. If $p_\alpha$ is comparable to $\lvert S_0 \cap Z \rvert$ simultaneously across many gadgets $G_\alpha$, the additive penalties $\sum_\alpha C_r p_\alpha$ overwhelm the linear budget $4 \lvert S_0 \cap Z \rvert$.
+
+We neutralize those boundary penalties by combining three mechanisms at every degree step $r \to r + 1$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item \emph{Unified cycle-and-path invariant with quantitative slack.} We propagate an edge bound
+\begin{equation}
+\lvert E_G(S_0, B_0) \rvert \le (4 - \eta_r) \lvert S_0 \rvert + C_r p, \qquad
+\eta_r = \frac{1}{2 \cdot 4^{r - 3}}, \quad C_r = 9 \cdot 6^{r - 3}, \tag{3}
+\end{equation}
+valid simultaneously for spanning cycles ($p = 0$, where $\eta_r > 0$ gives strict chord-light slack) and spanning unions of $p \ge 1$ vertex-disjoint paths with endpoints in $B_0$, alongside a local connected tree-sparsity condition $\lvert E(G[W]) \rvert \le \lvert W \rvert - 1 + \lfloor \varepsilon \lvert W \rvert \rfloor$ for all connected sets $W$ with $\lvert W \rvert \le \gamma M$.
+\item \emph{Reverse-lexicographic depth-$L$ distance-$g$ coloring towers.} Within each of $D - 1$ lower layers above a single unsplit top layer on $Z$, we partition $Z$ recursively to depth $L_r$ (with $2^{L_r + 1} - 1 \ge 16 C_r$). At each node $u$ of the partition tree, we color $Z_u$ greedily so that same-color vertices lie at distance strictly greater than $g_r = 128 \cdot 4^{r - 3} C_r$ in the entire graph built so far, discard tiny color classes to preserve a linear size floor $\theta M$, and recurse on the surviving children in \emph{strictly descending} color order. Therefore, when the gadget $G_\alpha$ at a leaf $\alpha$ is attached, every excursion between two distinct vertices of its attachment slice $Z_\alpha$ through strictly earlier (higher-scale) gadgets must traverse either at least $2^{L_r + 1} - 1 \ge 16 C_r$ gadget segments or total walk length strictly exceeding $g_r$ (Theorem 3.1). In the first alternative, the new higher-scale internal $A$-vertices pay the $C_r$ boundary charge; in the second, either a segment stays within the local tree-sparsity window and exposes enough $\eta_r$-slack to pay $C_r$, or a segment exceeds the tree-sparsity scale $\Lambda_\beta$ of a higher gadget $\beta > \alpha$.
+\item \emph{Strict multi-scale separation and local tree-sparsity preservation.} Every newly attached gadget $G_\alpha$ is chosen after all earlier gadgets with size $n_{A, \alpha}$ at least $400 C_r$ times smaller than both $n_{A, \beta}$ and $\Lambda_\beta$ for every previously attached gadget $\beta$, so a single large high-scale excursion absorbs the entire edge budget of all lower-scale gadgets at once (Cases B1 and B2 of Lemma 5.2). Meanwhile, attaching each $G_\alpha$ via a uniformly random bijection and deleting at most a bounded number $D_{\mathrm{cap}}$ of defect vertices preserves global local tree-sparsity (Lemma 4.1) along an $M$-independent schedule. The base case $r = 3$ is obtained directly by gluing three uniformly random matchings between $D$ blocks of size $M$ and a single top set of size $M$, achieving the optimal coefficient $4 - \eta_3 = 7 / 2$ via local $2$-colorability of vertex-disjoint path systems.
+\end{enumerate}
+
+Table 1 records the explicit inductive parameters $\eta_r$, $C_r$, the tower threshold $16 C_r$, the minimum depth $L_{\min}(r)$ satisfying $2^{L_{\min}(r) + 1} - 1 \ge 16 C_r$ (in the formal proof we take the closed form $L_r = 16 C_r$, which satisfies $2^{L_r + 1} - 1 \ge 16 C_r$), and the distance separation $g_r = 128 \cdot 4^{r - 3} C_r$ for $3 \le r \le 7$.
+
+\begin{table}[ht]
+\centering
+\caption{Inductive slack, path-excess, tower-threshold, and distance-separation parameters.}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$r$ & $\eta_r$ & $4 - \eta_r$ & $C_r$ & $16 C_r$ & $L_{\min}(r)$ & $g_r$ \\
+\midrule
+$3$ & $1/2$ & $7/2$ & $9$ & $144$ & $7$ & $1152$ \\
+$4$ & $1/8$ & $31/8$ & $54$ & $864$ & $9$ & $27648$ \\
+$5$ & $1/32$ & $127/32$ & $324$ & $5184$ & $12$ & $663552$ \\
+$6$ & $1/128$ & $511/128$ & $1944$ & $31104$ & $14$ & $15925248$ \\
+$7$ & $1/512$ & $2047/512$ & $11664$ & $186624$ & $17$ & $382205952$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finally, in Section 6 we establish self-contained companion results in the positive and finite regimes: the exact small values $(f(0), f(1), f(2), f(3), f(4), f(5), f(6)) = (0, 0, 1, 3, 6, 9, 11)$, the general tripartite lower bound $f(n) \ge 3 n - 7$ for $n \ge 6$, a bipartite endpoint-rotation rigidity theorem, and an elementary self-contained sub-exponential upper bound.
+
+\begin{theorem}
+Every nonempty finite bipartite chord-light graph $G = (V, E)$ in which every nonempty monochromatic subset $X \subseteq V$ of size $4 \lvert X \rvert \le \lvert V \rvert$ satisfies $\lvert N_G(X) \rvert \ge 2 \lvert X \rvert$ contains a vertex of degree at most $7$.
+\end{theorem}
+
+\begin{theorem}
+For every integer $n \ge 3$,
+\begin{equation}
+f(n) \le 12 n \exp\Bigl(\sqrt{2 \log 3 \cdot \log n}\Bigr). \tag{4}
+\end{equation}
+\end{theorem}
+
+Theorem 1.4 pins down the geometric dichotomy behind Theorem 1.2: chord-light bipartite graphs of minimum degree at least $8$ cannot expand by a factor of $2$ on all small monochromatic sets, and must contain dense sub-doubling pockets $\lvert N_G(X) \rvert \le 2 \lvert X \rvert - 1$, which is precisely how the strongly unbalanced gadgets of Theorem 1.2 are organized. Iterating this sub-doubling extraction gives the short self-contained bound (4), which is weaker than the sharper bounds of \cite{ref2} and \cite{ref4} but renders the formal development self-contained on both sides of $f(n)$.
+
+\section{Elementary Estimates, Distance Colorings, and Bipartite Cycle Criterion}
+
+Throughout, all logarithms are natural, $\mathbb{N} = \{0, 1, 2, \ldots\}$, and all graphs are simple and undirected. For a graph $G = (V, E)$ and $W \subseteq V$, we write $G[W]$ for the induced subgraph on $W$ and $E_G(S_0, B_0)$ for the set of edges between disjoint subsets $S_0$ and $B_0$.
+
+\subsection{Elementary factorial, binomial, and tree inequalities}
+
+To keep the probabilistic matching analysis in Section 4 purely rational and free of transcendental functions, we collect three elementary inequalities over $\mathbb{N}$ and $\mathbb{Q}$.
+
+\begin{lemma}
+The following inequalities hold for all integers in the stated ranges:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item For every $n \ge 1$ and $1 \le k \le n$, one has $\binom{n}{k} \le (3 n / k)^k$ in $\mathbb{Q}$; moreover, $\sum_{j = 0}^n j^j (n - j)! \le 3 \cdot n!$, whence $k^k \le 3^k k!$ for $k \ge 1$.
+\item For all integers $0 \le s \le M_0$ and $0 \le k \le s$, the number of injections (or falling factorial ratio) obeys $(M_0 - k)! / M_0! \le (s / M_0)^k$ whenever each of the $k$ chosen images is restricted to a pool of size at most $s$, that is, $\binom{s}{k} k! (M_0 - k)! \le (s / M_0)^k M_0!$ for $M_0 \ge 1$.
+\item For every rational $x \in [0, 1]$ and every integer $n \ge 0$, $(1 - x)^n \ge 1 - n x$, and for every rational $u \ge 0$ and integer $m \ge 1$, $(1 + u)^{-m} \le (m u)^{-1}$.
+\item For every integer $n \ge 1$, the number of isomorphism-labeled spanning trees on a fixed $n$-element vertex set is bounded via breadth-first parent encoding: a connected graph on $W$ with $\lvert W \rvert = w \ge 1$ and maximum degree at most $\Delta$ admits a rooted spanning tree, and the number of $w$-element subsets of a set $V$ containing a prescribed vertex and inducing a connected subgraph of maximum degree at most $\Delta \ge 2$ is at most $(4 \Delta)^{w - 1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{namedproof}[Proof]
+For (1), induction on $k \ge 1$ shows $3^k k! \ge k^k$: the case $k = 1$ is $3 \ge 1$, and for $k \ge 1$, using $(1 + 1 / k)^k \le 3$ (proven directly by binomial expansion $\sum_{j = 0}^k \binom{k}{j} k^{-j} \le 1 + 1 + \sum_{j = 2}^k 2^{-(j - 1)} < 3$), we have $(k + 1)^{k + 1} = (k + 1) k^k (1 + 1 / k)^k \le 3 (k + 1) \cdot 3^k k! = 3^{k + 1} (k + 1)!$. Then $\binom{n}{k} \le n^k / k! \le (3 n / k)^k$. For (2), if $k = 0$ both sides equal $M_0!$; for $1 \le k \le s \le M_0$, the factor $(s - i) / (M_0 - i) \le s / M_0$ holds for each $0 \le i < k$ because $(s - i) M_0 - s (M_0 - i) = i (s - M_0) \le 0$, and multiplying over $0 \le i < k$ yields $\prod_{i = 0}^{k - 1} (s - i) \cdot (M_0 - k)! \le (s / M_0)^k M_0!$. In (3), $(1 - x)^n \ge 1 - n x$ follows by induction on $n$ since $(1 - n x)(1 - x) = 1 - (n + 1) x + n x^2 \ge 1 - (n + 1) x$, and $(1 + u)^m \ge 1 + m u > m u$ follows by induction on $m$. For (4), fix a root $v_0 \in W$ and traverse a spanning tree $T$ of $G[W]$ by depth-first walk of $2 (w - 1)$ directed steps; choosing at each of the $2 (w - 1)$ steps whether the step advances to a new child (at most $\Delta$ choices from a fixed adjacency ordering, occurring $w - 1$ times) or backtracks to the parent (unique choice, occurring $w - 1$ times) gives at most $\binom{2 (w - 1)}{w - 1} \Delta^{w - 1} \le (4 \Delta)^{w - 1}$ connected $w$-sets containing $v_0$.
+\end{namedproof}
+
+\subsection{Greedy distance-\texorpdfstring{$g$}{g} coloring}
+
+\begin{lemma}
+Let $F = (V, E)$ be a finite simple graph of maximum degree at most $\Delta \ge 2$, let $g \ge 1$ be an integer, and let $S \subseteq V$. There exists a partition of $S$ into $K = \Delta^{g + 1}$ (possibly empty) color classes $C_0, \ldots, C_{K - 1}$ such that for every $c \in \{0, \ldots, K - 1\}$, every pair of distinct vertices $x, y \in C_c$, and every walk $w$ from $x$ to $y$ in $F$, the length of $w$ is strictly greater than $g$.
+\end{lemma}
+
+\begin{namedproof}[Proof]
+For any $x \in V$ and $t \ge 1$, the number of vertices $y \neq x$ reachable from $x$ by a walk of length $t$ is at most $\Delta (\Delta - 1)^{t - 1}$: passing to a shortest walk removes immediate backtracking, leaving at most $\Delta$ choices for the first step and at most $\Delta - 1$ choices for each of the remaining $t - 1$ steps. Summing over $1 \le t \le g$ and using $\Delta \ge 2$ shows that the punctured distance-$g$ ball around $x$ has cardinality at most
+\[
+\sum_{t = 1}^g \Delta (\Delta - 1)^{t - 1}
+\le \Delta \sum_{t = 0}^{g - 1} \Delta^t
+= \Delta \cdot \frac{\Delta^g - 1}{\Delta - 1}
+\le \Delta (\Delta^g - 1)
+\le \Delta^{g + 1} - 1 = K - 1.
+\]
+
+Ordering $S$ arbitrarily and assigning each $x \in S$ a color in $\{0, \ldots, K - 1\}$ not used by any earlier vertex of $S$ within walk distance at most $g$ always succeeds because at most $K - 1$ colors are forbidden at $x$. By symmetry of walk distance, no two distinct vertices receiving the same color can be joined by a walk of length at most $g$.
+\end{namedproof}
+
+\subsection{Spanning \texorpdfstring{$p$}{p}-systems and the bipartite chord-light criterion}
+
+Let $G$ be a finite simple bipartite graph on $A \sqcup B$, meaning that every edge of $G$ joins a vertex of $A$ to a vertex of $B$. For an integer $p \ge 0$ and subsets $S_0 \subseteq A$ and $B_0 \subseteq B$, we say that $(S_0, B_0)$ admits a \emph{spanning $p$-system} in $G$ if there exists a subgraph $F \subseteq G$ supported on $S_0 \sqcup B_0$ such that:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item $\deg_F(a) = 2$ for every $a \in S_0$;
+\item $\deg_F(b) \le 2$ for every $b \in B_0$;
+\item $\sum_{b \in B_0} (2 - \deg_F(b)) = 2 p$;
+\item if $p = 0$, then $S_0 \neq \emptyset$ and $F[S_0 \sqcup B_0]$ is connected (so $F$ is a single simple cycle spanning $S_0 \sqcup B_0$);
+\item if $p \ge 1$, then $F$ is acyclic (so $F[S_0 \sqcup B_0]$ is a union of $p$ pairwise vertex-disjoint simple paths with all endpoints in $B_0$, counting isolated vertices of $B_0$ as trivial length-$0$ paths).
+\end{itemize}
+
+Double-counting the edges of $F$ between $S_0$ and $B_0$ gives
+\[
+2 \lvert S_0 \rvert = \sum_{a \in S_0} \deg_F(a) = \sum_{b \in B_0} \deg_F(b)
+= 2 \lvert B_0 \rvert - \sum_{b \in B_0} (2 - \deg_F(b)) = 2 \lvert B_0 \rvert - 2 p,
+\]
+
+so every spanning $p$-system satisfies the exact vertex-count relation
+\begin{equation}
+\lvert B_0 \rvert = \lvert S_0 \rvert + p. \tag{5}
+\end{equation}
+
+For $r \ge 3$, with $\eta_r = 1 / (2 \cdot 4^{r - 3})$ and $C_r = 9 \cdot 6^{r - 3}$ as in (3), we say that $G$ satisfies the \emph{unified path bound} $\mathrm{PB}(r)$ if for every integer $p \ge 0$ and every pair $(S_0, B_0)$ admitting a spanning $p$-system in $G$,
+\begin{equation}
+\lvert E_G(S_0, B_0) \rvert \le (4 - \eta_r) \lvert S_0 \rvert + C_r p. \tag{6}
+\end{equation}
+
+Note that $\mathrm{PB}(r)$ is hereditary under restricting $B$ to any subset $B' \subseteq B$, and invariant under bipartition-preserving isomorphisms.
+
+\begin{lemma}
+Let $r \ge 3$ and let $G$ be a finite simple bipartite graph on $A \sqcup B$ satisfying $\mathrm{PB}(r)$. Then $G$ is chord-light: every simple cycle $C$ of $G$ has strictly fewer chords than vertices.
+\end{lemma}
+
+\begin{namedproof}[Proof]
+Let $C$ be a simple cycle of $G$, and put $S_0 = V(C) \cap A$ and $B_0 = V(C) \cap B$. Because $G$ is bipartite and $C$ is a cycle of length $\ell \ge 3$, the subgraph $F$ consisting of the edges of $C$ is connected on $S_0 \sqcup B_0$, every vertex of $S_0 \sqcup B_0$ has $F$-degree $2$, and $S_0$ is nonempty (so $\lvert S_0 \rvert \ge 1$). Thus $(S_0, B_0)$ admits a spanning $0$-system in $G$, with $\lvert B_0 \rvert = \lvert S_0 \rvert$ by (5) and $\ell = 2 \lvert S_0 \rvert$. Applying (6) with $p = 0$ yields
+\[
+\lvert E_G(S_0, B_0) \rvert \le (4 - \eta_r) \lvert S_0 \rvert < 4 \lvert S_0 \rvert = 2 \ell,
+\]
+
+since $\eta_r > 0$ and $\lvert S_0 \rvert \ge 1$. Because $G$ is bipartite, every edge of $G$ with both endpoints in $V(C)$ lies in $E_G(S_0, B_0)$, and the $\ell$ edges of $C$ form a subset of $E_G(S_0, B_0)$ disjoint from the chord set $\mathrm{Ch}(C)$. Hence $\ell + \lvert \mathrm{Ch}(C) \rvert \le \lvert E_G(S_0, B_0) \rvert < 2 \ell$, so $\lvert \mathrm{Ch}(C) \rvert < \ell$.
+\end{namedproof}
+
+\section{The Depth-\texorpdfstring{$L$}{L} Distance-\texorpdfstring{$g$}{g} Coloring Tower}
+
+We now isolate the purely combinatorial dichotomy governing excursions across a reverse-lexicographic distance-$g$ coloring tower. For an integer $L \ge 1$, endow $\mathbb{N}^L$ with the strict lexicographic order $\alpha <_{\mathrm{lex}} \beta$ (meaning there is $j \in \{0, \ldots, L - 1\}$ with $\alpha_i = \beta_i$ for all $i < j$ and $\alpha_j < \beta_j$). For $0 \le m < L$, a prefix $a = (a_0, \ldots, a_m) \in \mathbb{N}^{m + 1}$, and $\beta \in \mathbb{N}^L$, write $\mathrm{par}(a) <_m \beta$ if there is $j \in \{0, \ldots, m - 1\}$ with $a_i = \beta_i$ for all $i < j$ and $a_j < \beta_j$ (for $m = 0$ this relation is vacuous). Thus $\mathrm{par}(a) <_m \beta$ records precisely that the leaf $\beta$ branches strictly to the right of the depth-$m$ parent $(a_0, \ldots, a_{m - 1})$ of $a$, hence is processed \emph{before} the depth-$m$ distance-$g$ coloring that creates the sibling class $a$.
+
+\begin{theorem}
+Let $V$ be a set, let $L \ge 1$ and $g \ge 1$ be integers, let $Z \subseteq V$, let $H_0$ be a simple graph on $V$, and let $\mathcal{L} \subseteq \mathbb{N}^L$ be a finite set of active leaves. Suppose we are given subsets $Z_a \subseteq V$ for all $0 \le m \le L$ and $a \in \mathbb{N}^m$, together with simple graphs $\widehat{G}_\beta$ on $V$ for $\beta \in \mathcal{L}$, satisfying:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item nested sibling-disjoint hierarchy: $Z_{()} = Z$; $Z_{(a_0, \ldots, a_m)} \subseteq Z_{(a_0, \ldots, a_{m - 1})}$ for all $0 \le m < L$; and $Z_{(p, c_1)} \cap Z_{(p, c_2)} = \emptyset$ whenever $c_1 \neq c_2$ and $p \in \mathbb{N}^m$ with $m < L$;
+\item leaf boundary confinement: for every $\beta \in \mathcal{L}$ and every edge $u v$ of $\widehat{G}_\beta$, if $u \in Z$ then $u \in Z_\beta$ (and hence if $v \in Z$ then $v \in Z_\beta$);
+\item parent-level distance-$g$ separation: for every $0 \le m < L$, every $a \in \mathbb{N}^{m + 1}$, and every pair of distinct points $x, y \in Z_a$, every walk from $x$ to $y$ in the graph $H_0 \cup \bigcup_{\beta \in \mathcal{L} :\, \mathrm{par}(a) <_m \beta} \widehat{G}_\beta$ has length strictly greater than $g$.
+\end{enumerate}
+Let $\alpha_0 \in \mathcal{L}$, let $q \ge 1$, and let $z_0, z_1, \ldots, z_q \in Z$ satisfy $z_0, z_q \in Z_{\alpha_0}$ and $z_0 \neq z_q$. Suppose that for each $i \in \{0, \ldots, q - 1\}$ with assigned length $\ell_i \in \mathbb{N}$, either there is a walk from $z_i$ to $z_{i + 1}$ in $H_0$ of length $\ell_i$, or there exist $\beta_i \in \mathcal{L}$ with $\alpha_0 <_{\mathrm{lex}} \beta_i$ and a walk from $z_i$ to $z_{i + 1}$ in $\widehat{G}_{\beta_i}$ of length $\ell_i \ge 1$. Then
+\begin{equation}
+\sum_{i = 0}^{q - 1} \ell_i > g \qquad \text{or} \qquad q \ge 2^{L + 1} - 1. \tag{7}
+\end{equation}
+\end{theorem}
+
+\begin{namedproof}[Proof]
+Assume that $\sum_{i = 0}^{q - 1} \ell_i \le g$; we prove $q \ge 2^{L + 1} - 1$. For two leaves $\alpha, \beta \in \mathbb{N}^L$ with $\alpha <_{\mathrm{lex}} \beta$, denote by $\mathrm{lcp}(\alpha, \beta) \in \{0, \ldots, L - 1\}$ the unique index $j$ such that $\alpha_r = \beta_r$ for all $r < j$ and $\alpha_j < \beta_j$.
+
+For an integer $m \in \{0, \ldots, L\}$, say that a triple $([s, t], \alpha_-, \alpha_+)$ consisting of integers $0 \le s < t \le q$ and active leaves $\alpha_-, \alpha_+ \in \mathcal{L}$ is \emph{$m$-admissible} if:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item $z_s \in Z_{\alpha_-}$, $z_t \in Z_{\alpha_+}$, and $z_s \neq z_t$;
+\item $\alpha_- \upharpoonright m = \alpha_+ \upharpoonright m$ (agreement on the initial $m$ coordinates, vacuous at $m = 0$);
+\item for every step $i \in \{s, \ldots, t - 1\}$ that does not admit an $H_0$-walk of length $\ell_i$, its active leaf $\beta_i \in \mathcal{L}$ satisfies both $\alpha_- <_{\mathrm{lex}} \beta_i$ and $\alpha_+ <_{\mathrm{lex}} \beta_i$.
+\end{itemize}
+
+We prove by induction on $m = 0, 1, \ldots, L$ that every $m$-admissible triple satisfies
+\begin{equation}
+t - s \ge 2^{m + 1} - 1. \tag{8}
+\end{equation}
+
+For $m = 0$, the inequality $s < t$ immediately gives $t - s \ge 1 = 2^{0 + 1} - 1$.
+
+Now let $0 \le m < L$, assume (8) holds at $m$, and let $([s, t], \alpha_-, \alpha_+)$ be $(m + 1)$-admissible. Write $p = \alpha_- \upharpoonright m = \alpha_+ \upharpoonright m \in \mathbb{N}^m$ and $a = \alpha_- \upharpoonright (m + 1) = \alpha_+ \upharpoonright (m + 1) \in \mathbb{N}^{m + 1}$. By nestedness (1), $z_s \in Z_{\alpha_-} \subseteq Z_a$ and $z_t \in Z_{\alpha_+} \subseteq Z_a$. Partition the step indices $i \in \{s, \ldots, t - 1\}$ by fixing, for each $i$, an $H_0$-walk of length $\ell_i$ whenever one exists and otherwise choosing $\beta_i \in \mathcal{L}$ with $\alpha_-, \alpha_+ <_{\mathrm{lex}} \beta_i$ and a walk of length $\ell_i \ge 1$ in $\widehat{G}_{\beta_i}$, and put
+\[
+I_m = \bigl\{i \in \{s, \ldots, t - 1\} : i \text{ uses } \beta_i \text{ and }
+\beta_i \upharpoonright m = p\bigr\}.
+\]
+
+If $I_m = \emptyset$, then every non-$H_0$ step $i \in \{s, \ldots, t - 1\}$ satisfies $\alpha_- <_{\mathrm{lex}} \beta_i$ and $\beta_i \upharpoonright m \neq p$, so $\mathrm{lcp}(\alpha_-, \beta_i) < m$, which is precisely $\mathrm{par}(a) <_m \beta_i$. Concatenating the step walks for $i = s, s + 1, \ldots, t - 1$ then produces a walk from $z_s$ to $z_t$ of length $\sum_{i = s}^{t - 1} \ell_i \le \sum_{i = 0}^{q - 1} \ell_i \le g$ in the union graph $H_0 \cup \bigcup_{\beta \in \mathcal{L} :\, \mathrm{par}(a) <_m \beta} \widehat{G}_\beta$, contradicting hypothesis (3) because $z_s, z_t \in Z_a$ and $z_s \neq z_t$. Hence $I_m$ is nonempty.
+
+Since $<_{\mathrm{lex}}$ is a strict linear order on $\mathbb{N}^L$ and $I_m$ is finite and nonempty, the set $\{\beta_i : i \in I_m\}$ has a unique $<_{\mathrm{lex}}$-minimum element $\beta_* \in \mathcal{L}$, with $\beta_* \upharpoonright m = p$. Let $i_1 = \min\{i \in I_m : \beta_i = \beta_*\}$ and $i_2 = \max\{i \in I_m : \beta_i = \beta_*\}$, so $s \le i_1 \le i_2 \le t - 1$. Step $i_1$ is a walk of length $\ell_{i_1} \ge 1$ in $\widehat{G}_{\beta_*}$ starting at $z_{i_1} \in Z$, so its initial edge is incident to $z_{i_1}$ and hypothesis (2) forces $z_{i_1} \in Z_{\beta_*}$; similarly the final edge of step $i_2$ is incident to $z_{i_2 + 1} \in Z$ and forces $z_{i_2 + 1} \in Z_{\beta_*}$. Because $\alpha_- <_{\mathrm{lex}} \beta_*$, putting $j_- = \mathrm{lcp}(\alpha_-, \beta_*)$ gives $Z_{\alpha_-} \subseteq Z_{\alpha_- \upharpoonright (j_- + 1)}$ and $Z_{\beta_*} \subseteq Z_{\beta_* \upharpoonright (j_- + 1)}$, which are disjoint by sibling disjointness (1); therefore $z_s \neq z_{i_1}$ and $s < i_1$. By the same argument applied to $\alpha_+ <_{\mathrm{lex}} \beta_*$, we have $Z_{\beta_*} \cap Z_{\alpha_+} = \emptyset$, so $z_{i_2 + 1} \neq z_t$ and $i_2 + 1 < t$.
+
+We verify that $([s, i_1], \alpha_-, \beta_*)$ is $m$-admissible. We already have $s < i_1$, $z_s \in Z_{\alpha_-}$, $z_{i_1} \in Z_{\beta_*}$, $z_s \neq z_{i_1}$, and $\alpha_- \upharpoonright m = p = \beta_* \upharpoonright m$. For every non-$H_0$ step $i \in \{s, \ldots, i_1 - 1\}$, we know $\alpha_- <_{\mathrm{lex}} \beta_i$; if $i \in I_m$, then $\beta_i \neq \beta_*$ by minimality of $i_1$ and hence $\beta_* <_{\mathrm{lex}} \beta_i$ by $<_{\mathrm{lex}}$-minimality of $\beta_*$, whereas if $i \notin I_m$, then $j = \mathrm{lcp}(\alpha_-, \beta_i) < m$, so $(\beta_*)_r = (\alpha_-)_r = (\beta_i)_r$ for $r < j$ and $(\beta_*)_j = (\alpha_-)_j < (\beta_i)_j$, again giving $\beta_* <_{\mathrm{lex}} \beta_i$. Symmetrically, for every non-$H_0$ step $i \in \{i_2 + 1, \ldots, t - 1\}$ one has both $\beta_* <_{\mathrm{lex}} \beta_i$ and $\alpha_+ <_{\mathrm{lex}} \beta_i$, so $([i_2 + 1, t], \beta_*, \alpha_+)$ is also $m$-admissible. Applying the induction hypothesis (8) to both triples and noting $i_2 + 1 - i_1 \ge 1$ yields
+\[
+t - s = (i_1 - s) + (i_2 + 1 - i_1) + (t - i_2 - 1)
+\ge (2^{m + 1} - 1) + 1 + (2^{m + 1} - 1) = 2^{m + 2} - 1,
+\]
+
+closing the induction.
+
+Finally, the triple $([0, q], \alpha_0, \alpha_0)$ is $L$-admissible, so (8) at $m = L$ yields $q \ge 2^{L + 1} - 1$, proving (7).
+\end{namedproof}
+
+The threshold $2^{L + 1} - 1$ in Theorem 3.1 is sharp: an in-order binary-tree traversal across $L + 1$ distinct active leaves $\alpha_0 <_{\mathrm{lex}} \alpha_1 <_{\mathrm{lex}} \ldots <_{\mathrm{lex}} \alpha_L$ has length $2^{L + 1} - 1$.
+
+\section{Random-Matching Tree-Sparsity and the Degree-Three Base Case}
+
+\subsection{Local connected tree-sparsity under a uniform bijection}
+
+For a finite simple graph $G = (V, E)$ and rationals $\tau, \varepsilon \in \mathbb{Q}$, we say that $G$ is \emph{$(\tau, \varepsilon)$-tree-sparse} if every nonempty subset $W \subseteq V$ with $\lvert W \rvert \le \tau$ and $G[W]$ connected satisfies
+\begin{equation}
+\lvert E(G[W]) \rvert \le \lvert W \rvert - 1 + \lfloor \varepsilon \lvert W \rvert \rfloor. \tag{9}
+\end{equation}
+
+By definition, $(\tau, \varepsilon)$-tree-sparsity is monotone decreasing in $\tau$, monotone increasing in $\varepsilon$, invariant under graph isomorphism, and hereditary under passing to any induced subgraph $G[U]$. Moreover, if $G$ is $(\tau, \varepsilon)$-tree-sparse with $\tau \ge g_0$, $\varepsilon \ge 0$, and $\varepsilon g_0 < 1$, then every simple cycle $C$ of $G$ has length strictly greater than $g_0$: otherwise $W = V(C)$ is connected of size $\ell \le g_0 \le \tau$ with $\lfloor \varepsilon \ell \rfloor = 0$ and $\lvert E(G[W]) \rvert \ge \ell > \ell - 1$, contradicting (9).
+
+Given two finite simple graphs $H_1 = (V_1, E_1)$ and $H_2 = (V_2, E_2)$, subsets $Z_0 \subseteq V_1$ and $B_0 \subseteq V_2$ of common cardinality $M_0$, and a bijection $\pi : Z_0 \to B_0$, write $H_1 \oplus_\pi H_2$ for the simple graph on $V_1 \sqcup V_2$ consisting of $H_1$, $H_2$, and the $M_0$ matching edges $\{z, \pi(z)\}$ for $z \in Z_0$.
+
+\begin{lemma}
+Let $\Delta_1, \Delta_2 \ge 2$ and $A_1, A_2 \ge 1$ be integers, and let $\gamma_1, \gamma_2, \varepsilon_1, \varepsilon_2, \varepsilon \in \mathbb{Q}$ satisfy $0 < \gamma_1, \gamma_2 \le 1 / 2$, $0 \le \varepsilon_1 < \varepsilon$, $0 \le \varepsilon_2 < \varepsilon$, and $\varepsilon \le 1 / 32$. There exist integers $D_{\mathrm{cap}} \ge 0$ and $M_* \ge 1$ and a rational $\gamma_{\mathrm{out}} \in (0, 1 / 2]$ with $\gamma_{\mathrm{out}} \le \min(\gamma_1, \gamma_2)$, depending only on $(\Delta_1, \Delta_2, A_1, A_2, \gamma_1, \gamma_2, \varepsilon_1, \varepsilon_2, \varepsilon)$, such that for every integer $M_0 \ge M_*$, every pair of finite simple graphs $H_1 = (V_1, E_1)$ and $H_2 = (V_2, E_2)$, and all subsets $Z_0 \subseteq V_1$, $B_0 \subseteq V_2$ satisfying
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item $\lvert Z_0 \rvert = \lvert B_0 \rvert = M_0$, $\lvert V_1 \rvert \le A_1 M_0$, and $\lvert V_2 \rvert \le A_2 M_0$;
+\item $\Delta(H_1) \le \Delta_1$ and $\Delta(H_2) \le \Delta_2$;
+\item $H_1$ is $(\gamma_1 M_0, \varepsilon_1)$-tree-sparse and $H_2$ is $(\gamma_2 M_0, \varepsilon_2)$-tree-sparse,
+\end{itemize}
+there exist a bijection $\pi : Z_0 \to B_0$ and a defect set $D_0 \subseteq B_0$ with $\lvert D_0 \rvert \le D_{\mathrm{cap}}$ such that the induced subgraph $(H_1 \oplus_\pi H_2)[(V_1 \sqcup V_2) \setminus D_0]$ is $(\gamma_{\mathrm{out}} M_0, \varepsilon)$-tree-sparse.
+\end{lemma}
+
+\begin{namedproof}[Proof]
+Set $\delta = \min(\varepsilon - \varepsilon_1, \varepsilon - \varepsilon_2) > 0$, $\varepsilon_0 = \max(\varepsilon_1, \varepsilon_2) = \varepsilon - \delta$, $\Delta = \max(\Delta_1, \Delta_2) + 1 \ge 3$, $A = A_1 + A_2 \ge 2$, and $K_0 = 24 A \Delta$. Choose an integer $V_* \ge 3$ such that $\delta V_* \ge 3$ and $\sum_{v \ge V_*} A v \cdot 4^{-v} < 1 / 4$, set
+\[
+\gamma_{\mathrm{out}} = \min\Bigl(\gamma_1,\, \gamma_2,\, (32 K_0)^{-V_*}\Bigr) \in (0, 1 / 2],
+\]
+
+define the $M_0$-independent unicyclic expectation cap $\mu_* = \bigl\lceil \sum_{v = 2}^{V_* - 1} A v K_0^v \bigr\rceil \ge 1$ and deletion cap $D_{\mathrm{cap}} = 4 \mu_*$, and choose $M_* = \max\bigl(4 V_*, 8 A V_*^4 K_0^{V_*}\bigr) \ge 1$.
+
+Sample $\pi : Z_0 \to B_0$ uniformly at random from the $M_0!$ bijections between $Z_0$ and $B_0$. Suppose $W \subseteq V_1 \sqcup V_2$ is a nonempty set with $v = \lvert W \rvert \le \gamma_{\mathrm{out}} M_0$ such that $F = (H_1 \oplus_\pi H_2)[W]$ is connected and satisfies $\lvert E(F) \rvert \ge v + \lfloor \varepsilon v \rfloor$. Let $U_1, \ldots, U_{c_1}$ be the connected components of $H_1[W \cap V_1]$ and $Y_1, \ldots, Y_{c_2}$ the connected components of $H_2[W \cap V_2]$, with $c = c_1 + c_2 \ge 1$, and let $k$ be the number of $\pi$-matching edges with both endpoints in $W$. Because each component has cardinality at most $v \le \min(\gamma_1, \gamma_2) M_0$, the tree-sparsity hypotheses on $H_1$ and $H_2$ give
+\[
+v + \lfloor \varepsilon v \rfloor \le \lvert E(F) \rvert
+\le \sum_{i = 1}^{c_1} \bigl(\lvert U_i \rvert - 1
+    + \lfloor \varepsilon_1 \lvert U_i \rvert \rfloor\bigr)
+  + \sum_{j = 1}^{c_2} \bigl(\lvert Y_j \rvert - 1
+    + \lfloor \varepsilon_2 \lvert Y_j \rvert \rfloor\bigr)
+  + k
+\le v - c + \lfloor \varepsilon_0 v \rfloor + k,
+\]
+
+using superadditivity of the floor function. Connectedness of $F$ gives $k \ge c - 1$, and the matching-edge excess $t = k - (c - 1)$ satisfies
+\begin{equation}
+t \ge 1 + \lfloor \varepsilon v \rfloor - \lfloor \varepsilon_0 v \rfloor
+\ge \max\bigl(1,\, \lceil \delta v \rceil\bigr), \tag{10}
+\end{equation}
+
+because $\lfloor \varepsilon v \rfloor - \lfloor (\varepsilon - \delta) v \rfloor > \delta v - 1$ and both sides are integers. In particular $k \ge 1$, so $W \cap B_0 \neq \emptyset$ and $v \ge 2$; also $2 k \le v \le \gamma_{\mathrm{out}} M_0 \le M_0 / 2$.
+
+Fix a spanning tree $T_{\mathrm{comp}}$ of the contracted component multigraph on the $c$ components (whose edges are $c - 1$ of the $k$ matching edges), leaving $t = k - (c - 1)$ excess matching edges. Encoding $W$ together with those $k$ matching edges by ordering the $c$ components along a depth-first discovery of $T_{\mathrm{comp}}$ requires at most $A M_0$ choices for the root of the first component, at most $\binom{v - 1}{c - 1} \le 2^v$ choices for the positive component sizes $v_1 + \ldots + v_c = v$, at most $(4 \Delta)^{v - c}$ choices of internal connected sets given their roots (Lemma 2.1(4)), and for each of the $c - 1$ tree-matching edges a source vertex among the at most $v$ vertices of $W$ (whose partner under $\pi$ fixes the root of the next component), while each of the $t$ excess matching edges connects two vertices inside $W$; conditioning on any fixed set of $k = c - 1 + t$ matching pairs leaves $(M_0 - k)!$ bijections out of $M_0!$, with $M_0! / (M_0 - k)! \ge (M_0 / 2)^k$ since $k \le M_0 / 2$. Combining this over the $\binom{v}{k}$ endpoint subsets via Lemma 2.1(1)--(2) bounds the expected number $N(v, t)$ of violating pairs of size $v$ and excess $t$ by
+\begin{equation}
+\mathbb{E}_\pi[N(v, t)]
+\le A M_0 \cdot K_0^v \Bigl(\frac{v}{M_0}\Bigr)^t
+= A v K_0^v \Bigl(\frac{v}{M_0}\Bigr)^{t - 1}. \tag{11}
+\end{equation}
+
+Partition all possible violating sets into three events:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item \emph{Event $\mathcal{E}_1$ (medium scale $V_* \le v \le \gamma_{\mathrm{out}} M_0$).} Here $\delta v \ge \delta V_* \ge 3$, so by (10) one has $t \ge 3$ and $t - 1 \ge \delta v - 1 \ge \frac{2}{3} \delta v \ge \frac{2 v}{V_*}$, and in particular $(t - 1) V_* \ge v$. Since $v / M_0 \le \gamma_{\mathrm{out}} \le (32 K_0)^{-V_*}$, we obtain $(v / M_0)^{t - 1} \le \gamma_{\mathrm{out}}^{v / V_*} \le (32 K_0)^{-v}$, so summing (11) over $t \le v$ and $v \ge V_*$ yields $\mathbb{P}_\pi(\mathcal{E}_1) \le \sum_{v \ge V_*} A v^2 K_0^v (32 K_0)^{-v} \le \sum_{v \ge V_*} A v \cdot 4^{-v} < 1 / 4$.
+\item \emph{Event $\mathcal{E}_2$ (small scale $2 \le v < V_*$ with $t \ge 2$).} Here $t - 1 \ge 1$ and $v / M_0 \le 1$, so summing (11) over $2 \le v < V_*$ and $2 \le t \le v$ gives $\mathbb{P}_\pi(\mathcal{E}_2) \le \sum_{v = 2}^{V_* - 1} A v^2 K_0^v (v / M_0) \le A V_*^4 K_0^{V_*} / M_0 < 1 / 4$ for all $M_0 \ge M_*$.
+\item \emph{Event $\mathcal{E}_3$ (more than $4 \mu_*$ small-scale unicyclic defects $2 \le v < V_*$, $t = 1$).} Let $N_{\mathrm{sm}}$ count violating sets with $2 \le v < V_*$ and $t = 1$. By (11) at $t = 1$, $\mathbb{E}_\pi[N_{\mathrm{sm}}] \le \sum_{v = 2}^{V_* - 1} A v K_0^v \le \mu_*$, so Markov's inequality gives $\mathbb{P}_\pi(N_{\mathrm{sm}} > 4 \mu_*) < \mu_* / (4 \mu_*) = 1 / 4$.
+\end{enumerate}
+
+Therefore $\mathbb{P}_\pi(\mathcal{E}_1 \cup \mathcal{E}_2 \cup \mathcal{E}_3) < 3 / 4 < 1$, so there exists a bijection $\pi : Z_0 \to B_0$ for which neither $\mathcal{E}_1$ nor $\mathcal{E}_2$ occurs and at most $4 \mu_* = D_{\mathrm{cap}}$ violating sets remain (all having $2 \le v < V_*$, $t = 1$, and $W \cap B_0 \neq \emptyset$). Selecting one vertex in $W \cap B_0$ from each remaining violating set produces $D_0 \subseteq B_0$ with $\lvert D_0 \rvert \le D_{\mathrm{cap}}$ such that $(H_1 \oplus_\pi H_2)[(V_1 \sqcup V_2) \setminus D_0]$ is $(\gamma_{\mathrm{out}} M_0, \varepsilon)$-tree-sparse.
+\end{namedproof}
+
+\subsection{The all-degree inductive hypothesis and the base case \texorpdfstring{$r = 3$}{r = 3}}
+
+\begin{definition}
+For an integer $r \ge 3$, let $\mathrm{IH}(r)$ denote the assertion that for every integer $R \ge 2$ and every rational $\varepsilon \in (0, 1 / 32]$, there exist integers $\Delta \ge 2$ and $M_0 \ge 1$ and a rational $\gamma \in (0, 1 / 2]$ such that for every integer $M \ge M_0$, there exist an integer $n_A \ge 1$ and a finite simple bipartite graph $G$ on $A \sqcup B$ with $\lvert A \rvert = n_A$ and $\lvert B \rvert = M$ satisfying:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item \emph{(P1)} $1 \le n_A \le M / R$;
+\item \emph{(P2)} $\deg_G(b) = r$ for every $b \in B$, and $\deg_G(v) \le \Delta$ for every $v \in A \sqcup B$;
+\item \emph{(P34)} the unified path bound $\mathrm{PB}(r)$ with $\eta_r = 1 / (2 \cdot 4^{r - 3})$ and $C_r = 9 \cdot 6^{r - 3}$;
+\item \emph{(P5)} $(\gamma M, \varepsilon)$-tree-sparsity.
+\end{itemize}
+\end{definition}
+
+\begin{theorem}
+The base case $\mathrm{IH}(3)$ holds.
+\end{theorem}
+
+\begin{namedproof}[Proof]
+Fix $R \ge 2$ and $\varepsilon \in (0, 1 / 32]$. We construct a right-side $3$-regular bipartite configuration model between a left set $A$ of cardinality $N$ (each vertex cloned into $6 R$ half-edges) and a raw right set $B_{\mathrm{raw}}$ of cardinality $2 R N$ (each vertex cloned into $3$ half-edges), determined by a uniformly random bijection $\sigma$ between the two sets of $6 R N$ half-edges, and write $e_\sigma(S_0, B_0')$ for the number of $\sigma$-pairs between half-edges of $S_0 \subseteq A$ and half-edges of $B_0' \subseteq B_{\mathrm{raw}}$. Choose $V_0 \ge 3$ with $\varepsilon V_0 \ge 3$, let $K_1 = 216 R$, put $\gamma_0 = \min\bigl(1 / 2, (32 K_1)^{-V_0}\bigr)$, let $\mu_0 \ge 1$ bound the expected number of pairs $(S_0, B_0')$ with $2 \le v = \lvert S_0 \rvert + \lvert B_0' \rvert < V_0$ and $e_\sigma(S_0, B_0') = v$ (a constant depending only on $(R, \varepsilon)$), and choose $N_0 \ge \max(4 \mu_0 + 2, V_0)$ so that the expected number of pairs $(S_0, B_0')$ with $2 \le v < V_0$ and $e_\sigma(S_0, B_0') \ge v + 1$ is less than $1 / 4$ for all $N \ge N_0$. Set $\Delta = 6 R \ge 12$, $\gamma = \gamma_0 / (2 R) \in (0, 1 / 2]$, and $M_0 = R (N_0 + 1) \ge 1$.
+
+For any $M \ge M_0$, take $N = \lfloor M / R \rfloor \ge N_0$, so $1 \le N \le M / R$ and $M < R (N + 1) \le \frac{3}{2} R N < 2 R N - 4 \mu_0$. For any nonempty $S_0 \subseteq A$ and $B_0' \subseteq B_{\mathrm{raw}}$ with $v = \lvert S_0 \rvert + \lvert B_0' \rvert \le \gamma_0 N$ and any integer $k \ge v$, choosing $\lvert S_0 \rvert$ vertices in $A$, $\lvert B_0' \rvert$ vertices in $B_{\mathrm{raw}}$, $k$ half-edges among the $3 \lvert B_0' \rvert \le 3 v$ half-edges of $B_0'$, and requiring their $\sigma$-images to fall among the $6 R \lvert S_0 \rvert \le 6 R v$ half-edges of $A$ yields, by Lemma 2.1(1)--(2), an expectation bounded by $N \cdot K_1^v (v / N)^{k - v + 1}$. By the exact same three-event union bound as in Lemma 4.1, there exists a bijection $\sigma$ such that: (i) no pair with $V_0 \le v \le \gamma_0 N$ has $e_\sigma(S_0, B_0') \ge v + \lfloor \varepsilon v \rfloor$; (ii) no pair with $2 \le v < V_0$ has $e_\sigma(S_0, B_0') \ge v + 1$; and (iii) at most $4 \mu_0$ pairs with $2 \le v < V_0$ have $e_\sigma(S_0, B_0') = v$. Picking one vertex of $B_0'$ from each pair in (iii) forms $D_0 \subseteq B_{\mathrm{raw}}$ with $\lvert D_0 \rvert \le 4 \mu_0$. Because $\lvert B_{\mathrm{raw}} \setminus D_0 \rvert \ge 2 R N - 4 \mu_0 > M$, we may choose a subset $B \subseteq B_{\mathrm{raw}} \setminus D_0$ of exact size $M$ and join $a \in A$ to $b \in B$ whenever $e_\sigma(\{a\}, \{b\}) \ge 1$.
+
+For every $a \in A$ and $b \in B$, the pair $(\{a\}, \{b\})$ has $v = 2 < V_0$, so $e_\sigma(\{a\}, \{b\}) \le 1$ by (ii) and $b \notin D_0$; thus the resulting bipartite graph $G$ has no parallel edges, $\lvert E_G(S_0, B_0') \rvert = e_\sigma(S_0, B_0')$ for all $S_0 \subseteq A$ and $B_0' \subseteq B$, $\deg_G(b) = 3$ for every $b \in B$, and $\deg_G(a) \le 6 R = \Delta$ for every $a \in A$. This establishes (P1) and (P2). For (P34), let $(S_0, B_0')$ admit any spanning $p$-system in $G$; by (5), $\lvert B_0' \rvert = \lvert S_0 \rvert + p$, and since every edge in $E_G(S_0, B_0')$ has a unique endpoint in $B_0'$ of degree $3$,
+\begin{equation}
+\lvert E_G(S_0, B_0') \rvert \le 3 \lvert B_0' \rvert = 3 \lvert S_0 \rvert + 3 p
+\le \frac{7}{2} \lvert S_0 \rvert + 9 p
+= (4 - \eta_3) \lvert S_0 \rvert + C_3 p. \tag{12}
+\end{equation}
+
+Finally, for (P5), let $W \subseteq A \sqcup B$ be nonempty with $v = \lvert W \rvert \le \gamma M < \gamma_0 N$ and $G[W]$ connected. If $v = 1$, $\lvert E(G[W]) \rvert = 0$; if $v \ge V_0$, (i) gives $\lvert E(G[W]) \rvert \le v - 1 + \lfloor \varepsilon v \rfloor$; if $2 \le v < V_0$, (ii) gives $\lvert E(G[W]) \rvert \le v$, which already equals $v - 1 + \lfloor \varepsilon v \rfloor$ when $\lfloor \varepsilon v \rfloor \ge 1$, while when $\lfloor \varepsilon v \rfloor = 0$ the condition $W \cap D_0 = \emptyset$ rules out equality $\lvert E(G[W]) \rvert = v$ and yields $\lvert E(G[W]) \rvert \le v - 1$. Thus $\mathrm{IH}(3)$ holds.
+\end{namedproof}
+
+The direct degree estimate (12) explains why $r = 3$ serves as a frictionless base for the induction: every right-side $3$-regular bipartite graph automatically satisfies $\mathrm{PB}(3)$ with margin $1 / 2$ per left vertex, while property (P5) both eliminates parallel edges and seeds the multi-scale damping at all degrees $r \ge 4$.
+
+\section{Multi-Scale Inductive Assembly and Refutation of the Linear Conjecture}
+
+\subsection{Supercritical damping and multi-scale boundary-potential amortization}
+
+We begin with a single-gadget damping inequality showing that when a degree-$r$ gadget sits strictly above the active boundary scale $N$, both its internal edges and its hub-attachment edges are absorbed with negative net weight on excess internal $A$-vertices.
+
+\begin{lemma}
+Let $r \ge 3$, and let $G$ be a finite simple bipartite graph on $A \sqcup B$ satisfying $\mathrm{PB}(r)$ and $(\gamma M, \varepsilon_0)$-tree-sparsity for some integer $M \ge 1$ and rationals $\gamma \in (0, 1 / 2]$, $\varepsilon_0 \in (0, 1 / 32]$. Set $\Lambda = \frac{\eta_r \gamma}{8 C_r} M$. For all integers $N$ and $p$ with $1 \le p \le N \le \Lambda$, all subsets $S_0 \subseteq A$ and $B_0' \subseteq B$ with $s_0 = \lvert S_0 \rvert \ge p$ admitting a spanning $p$-system in $G$, and every integer $c_0$ with $0 \le c_0 \le \min(s_0 + p, N)$, one has
+\begin{equation}
+\lvert E_G(S_0, B_0') \rvert + c_0 - (4 - \eta_{r + 1}) s_0
+\le \frac{3}{2} p - \frac{\eta_r}{4} (s_0 - p). \tag{13}
+\end{equation}
+\end{lemma}
+
+\begin{namedproof}[Proof]
+Put $W = S_0 \sqcup B_0'$, so $\lvert W \rvert = 2 s_0 + p$ by (5), and note $\eta_{r + 1} = \eta_r / 4$ and $s_0 - p \ge 0$.
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item \emph{Case 1 ($\lvert W \rvert \le \gamma M$).} Applying $(\gamma M, \varepsilon_0)$-tree-sparsity to each connected component of $G[W]$ and summing gives $\lvert E_G(S_0, B_0') \rvert \le (1 + \varepsilon_0)(2 s_0 + p)$. Adding $c_0 \le s_0 + p$ and writing $s_0 = p + (s_0 - p)$ yields
+\[
+\lvert E_G(S_0, B_0') \rvert + c_0 - \Bigl(4 - \frac{\eta_r}{4}\Bigr) s_0
+\le \Bigl(1 + 3 \varepsilon_0 + \frac{\eta_r}{4}\Bigr) p
+- \Bigl(1 - 2 \varepsilon_0 - \frac{\eta_r}{4}\Bigr) (s_0 - p).
+\]
+Since $\varepsilon_0 \le 1 / 32$ and $\eta_r \le 1 / 2$, we have $1 + 3 \varepsilon_0 + \eta_r / 4 \le 1 + 3 / 32 + 1 / 8 = 39 / 32 < 3 / 2$ and $1 - 2 \varepsilon_0 - \eta_r / 4 \ge 1 - 2 / 32 - 1 / 8 = 13 / 16 > 1 / 8 \ge \eta_r / 4$, giving (13).
+\item \emph{Case 2 ($\lvert W \rvert > \gamma M$).} Because $\eta_r \le 1 / 2$ and $C_r \ge 9$, we have $p \le N \le \frac{\eta_r \gamma}{8 C_r} M \le \frac{1}{144} \gamma M$, whence $2 s_0 = \lvert W \rvert - p > \frac{143}{144} \gamma M > \frac{2}{3} \gamma M$, so $s_0 > \frac{1}{3} \gamma M \ge \frac{8 C_r}{3 \eta_r} N$, that is, $N < \frac{3 \eta_r}{8 C_r} s_0$. Applying $\mathrm{PB}(r)$ with $p \le N$, $c_0 \le N$, and $(C_r + 1) / C_r \le 10 / 9$ yields
+\[
+\lvert E_G(S_0, B_0') \rvert + c_0 - \Bigl(4 - \frac{\eta_r}{4}\Bigr) s_0
+\le -\frac{3}{4} \eta_r s_0 + (C_r + 1) N
+< \Bigl(-\frac{3}{4} + \frac{10}{9} \cdot \frac{3}{8}\Bigr) \eta_r s_0
+= -\frac{\eta_r}{3} s_0
+< \frac{3}{2} p - \frac{\eta_r}{4} (s_0 - p),
+\]
+again establishing (13).
+\end{itemize}
+\end{namedproof}
+
+Next, fix integers $r \ge 3$ and $Q \ge 1$ and a finite top hub set $Z$. A \emph{raw degree-$r$ tower assemblage} $\mathcal{T}$ of size $Q$ on $Z$ consists of finite simple bipartite gadgets $G_\alpha$ on $A_\alpha \sqcup B_\alpha$ for $\alpha \in \{0, \ldots, Q - 1\}$ (indexed in reverse construction order, so $\alpha = Q - 1$ is the unique top-layer gadget attached first), slices $Z_\alpha \subseteq Z$, injective attachment maps $\phi_\alpha : B_\alpha \to Z_\alpha$, integers $M_\alpha \ge 1$, and rationals $\gamma_\alpha \in (0, 1 / 2]$, $\varepsilon_\alpha \in (0, 1 / 32]$ satisfying:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item $U_\alpha = \lvert A_\alpha \rvert \ge 1$, $\deg_{G_\alpha}(b) = r$ for every $b \in B_\alpha$, $G_\alpha$ satisfies $\mathrm{PB}(r)$, and $G_\alpha$ is $(\gamma_\alpha M_\alpha, \varepsilon_\alpha)$-tree-sparse;
+\item \emph{strict scale separation:} setting $\Lambda_\beta = \frac{\eta_r \gamma_\beta}{8 C_r} M_\beta$, for all $0 \le \alpha < \beta < Q$,
+\begin{equation}
+400 C_r U_\alpha \le U_\beta \qquad \text{and} \qquad
+400 C_r U_\alpha \le \Lambda_\beta; \tag{14}
+\end{equation}
+\item \emph{excursion dichotomy:} for every non-top index $\alpha_0 < Q - 1$, every integer $q \ge 1$, all $z_0, \ldots, z_q \in Z$ with $z_0, z_q \in Z_{\alpha_0}$ and $z_0 \neq z_q$, and all $\beta_i > \alpha_0$ and walks $w_i$ in $G_{\beta_i}$ from $b_i^- \in B_{\beta_i}$ to $b_i^+ \in B_{\beta_i}$ ($0 \le i < q$) with $\phi_{\beta_i}(b_i^-) = z_i$ and $\phi_{\beta_i}(b_i^+) = z_{i + 1}$,
+\begin{equation}
+q \ge 16 C_r \qquad \text{or} \qquad
+\sum_{i = 0}^{q - 1} \bigl(\mathrm{len}(w_i) + 2\bigr) > 128 \cdot 4^{r - 3} C_r. \tag{15}
+\end{equation}
+\end{enumerate}
+
+Note from (14) that $U_{\alpha - 1} \le U_\alpha / 3600$, so by geometric summation $\sum_{\alpha' < \alpha} U_{\alpha'} \le 2 U_{\alpha - 1}$ for every $1 \le \alpha < Q$. The \emph{assembled raw graph} $G_{\mathrm{raw}}(\mathcal{T})$ on $A_{\mathrm{raw}} \sqcup B_{\mathrm{raw}}$, with $A_{\mathrm{raw}} = Z \sqcup \bigsqcup_{\alpha = 0}^{Q - 1} A_\alpha$ and $B_{\mathrm{raw}} = \bigsqcup_{\alpha = 0}^{Q - 1} B_\alpha$, retains the internal edges of each $G_\alpha$ and adds the single hub edge $\{\phi_\alpha(b), (\alpha, b)\}$ for each $\alpha$ and each $b \in B_\alpha$, so every vertex of $B_{\mathrm{raw}}$ has exact degree $r + 1$.
+
+\begin{lemma}
+For every $r \ge 3$, every $Q \ge 1$, and every raw degree-$r$ tower assemblage $\mathcal{T}$ satisfying (1)--(3), the graph $G_{\mathrm{raw}}(\mathcal{T})$ satisfies $\mathrm{PB}(r + 1)$ with $\eta_{r + 1} = \eta_r / 4$ and $C_{r + 1} = 6 C_r$.
+\end{lemma}
+
+\begin{namedproof}[Proof]
+Let $F \subseteq G_{\mathrm{raw}}(\mathcal{T})$ witness a spanning $p_{\mathrm{ext}}$-system on $(S, B')$, with $s = \lvert S \rvert$ and $\lvert B' \rvert = s + p_{\mathrm{ext}}$. Put $S_Z = S \cap Z$, $s_Z = \lvert S_Z \rvert$, $S_\alpha = S \cap A_\alpha$, $s_\alpha = \lvert S_\alpha \rvert \le U_\alpha$, and $B'_\alpha = B' \cap B_\alpha$.
+
+\textbf{Case A ($s_Z = 0$).} Here $F$ has no hub edges and decomposes across the vertex-disjoint gadgets $G_\alpha$. If $p_{\mathrm{ext}} = 0$, connectedness confines $F$ to a single $G_\alpha$, whose $\mathrm{PB}(r)$ bound gives $\lvert E_{G_{\mathrm{raw}}}(S, B') \rvert \le (4 - \eta_r) s \le (4 - \eta_{r + 1}) s$. If $p_{\mathrm{ext}} \ge 1$, then $F$ restricts on each active $G_\alpha$ to a spanning $p_\alpha$-system with $\sum_\alpha p_\alpha = p_{\mathrm{ext}}$, and summing $\mathrm{PB}(r)$ yields $\lvert E_{G_{\mathrm{raw}}}(S, B') \rvert \le (4 - \eta_r) s + C_r p_{\mathrm{ext}} \le (4 - \eta_{r + 1}) s + C_{r + 1} p_{\mathrm{ext}}$.
+
+\textbf{Case B ($s_Z \ge 1$).} Set $N = s_Z + p_{\mathrm{ext}} \ge 1$. Deleting the nonempty set $S_Z$ leaves an acyclic graph $F - S_Z$ of maximum degree at most $2$, whose connected components are simple paths contained in individual gadgets $G_\alpha$ with endpoints in $B'_\alpha$ (since every $a \in S_\alpha$ keeps degree $2$). For each $\alpha$, let $B'_{\alpha, \mathrm{iso}} \subseteq B'_\alpha$ be the set of $p_\alpha^{(0)}$ isolated vertices of $F - S_Z$ in $G_\alpha$, and let $B''_\alpha = B'_\alpha \setminus B'_{\alpha, \mathrm{iso}}$, which together with $S_\alpha$ spans $p_\alpha^{(1)} \ge 0$ paths of length at least $2$ (so $p_\alpha^{(1)} \le s_\alpha$, $p_\alpha^{(1)} = 0$ if and only if $s_\alpha = 0$, and $\lvert B''_\alpha \rvert = s_\alpha + p_\alpha^{(1)}$). Every $b \in B'_{\mathrm{iso}} = \bigsqcup_\alpha B'_{\alpha, \mathrm{iso}}$ has at most one neighbor in $Z$, hence $\deg_F(b) \le 1$ and $2 - \deg_F(b) \ge 1$, giving $\lvert B'_{\mathrm{iso}} \rvert = \sum_\alpha p_\alpha^{(0)} \le 2 p_{\mathrm{ext}}$. Moreover, $s + p_{\mathrm{ext}} = \lvert B' \rvert = (s - s_Z) + \sum_\alpha (p_\alpha^{(0)} + p_\alpha^{(1)})$, so $\sum_\alpha (p_\alpha^{(0)} + p_\alpha^{(1)}) = s_Z + p_{\mathrm{ext}} = N$. Put $c''_\alpha = \lvert E_{G_{\mathrm{raw}}}(S_Z, B''_\alpha) \rvert \le \min(s_\alpha + p_\alpha^{(1)}, s_Z) \le \min(s_\alpha + p_\alpha^{(1)}, N)$ (by injectivity of $\phi_\alpha$) and
+\begin{equation}
+\widetilde{\Sigma}_\alpha = \lvert E_{G_\alpha}(S_\alpha, B''_\alpha) \rvert + c''_\alpha
+  - (4 - \eta_{r + 1}) s_\alpha. \tag{16}
+\end{equation}
+
+Then $\widetilde{\Sigma}_\alpha = 0$ when $p_\alpha^{(1)} = 0$, $\widetilde{\Sigma}_\alpha \le (r + 1)(s_\alpha + p_\alpha^{(1)}) \le 2 (r + 1) s_\alpha$ always, and since each $b \in B'_{\mathrm{iso}}$ has degree $r + 1$,
+\begin{equation}
+\lvert E_{G_{\mathrm{raw}}}(S, B') \rvert - (4 - \eta_{r + 1}) s
+\le \sum_{\alpha = 0}^{Q - 1} \widetilde{\Sigma}_\alpha
+  + 2 (r + 1) p_{\mathrm{ext}} - (4 - \eta_{r + 1}) s_Z. \tag{17}
+\end{equation}
+
+Note $2 (r + 1) / C_r = 2 (r + 1) / (9 \cdot 6^{r - 3}) \le 8 / 9 < 1$ and $4 - \eta_{r + 1} \ge 31 / 8$ for all $r \ge 3$. Put $U_{-1} = 0$ and split on the location of $N$ among the separated scales $200 C_r U_\alpha$.
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item \emph{Subcase B1 ($N > 200 C_r U_{Q - 1}$).} Here $\sum_{\alpha = 0}^{Q - 1} s_\alpha \le U_{Q - 1} + 2 U_{Q - 2} < 2 U_{Q - 1} < N / (100 C_r)$ (and $\le U_0 < N / (200 C_r)$ if $Q = 1$), so $\sum_\alpha \widetilde{\Sigma}_\alpha \le 2 (r + 1) \sum_\alpha s_\alpha < N / 100$. Substituting into (17) gives $\bigl(\frac{1}{100} - \frac{31}{8}\bigr) s_Z + \bigl(2 r + \frac{201}{100}\bigr) p_{\mathrm{ext}} \le C_{r + 1} p_{\mathrm{ext}}$ since $2 r + 3 < 6 C_r = C_{r + 1}$.
+\item \emph{Subcase B2 ($Q \ge 2$ and $200 C_r U_{Q - 2} < N \le 200 C_r U_{Q - 1}$, or $Q = 1$ and $1 \le N \le 200 C_r U_0$).} The lower sum obeys $\sum_{\alpha < Q - 1} p_\alpha^{(1)} \le \sum_{\alpha < Q - 1} s_\alpha \le 2 U_{Q - 2} < \frac{N}{100 C_r} \le \frac{N}{900}$ and $\sum_{\alpha < Q - 1} \widetilde{\Sigma}_\alpha < \frac{N}{100}$ (both zero if $Q = 1$). Of the $2 p_{Q - 1}^{(1)}$ distinct endpoints of the length-$\ge 2$ paths in $G_{Q - 1}$, at most $2 p_{\mathrm{ext}}$ have $\deg_F(b) = 1$, and the rest attach injectively via $\phi_{Q - 1}$ to $S_Z$, so $2 p_{Q - 1}^{(1)} - 2 p_{\mathrm{ext}} \le s_Z$, i.e., $p_{Q - 1}^{(1)} \le \frac{1}{2} s_Z + p_{\mathrm{ext}}$. Inserting this into $s_Z + p_{\mathrm{ext}} = N = p_{Q - 1}^{(1)} + \sum_{\alpha < Q - 1} p_\alpha^{(1)} + \lvert B'_{\mathrm{iso}} \rvert \le \frac{1}{2} s_Z + 3 p_{\mathrm{ext}} + \frac{1}{900}(s_Z + p_{\mathrm{ext}})$ yields $\frac{449}{900} s_Z \le \frac{1801}{900} p_{\mathrm{ext}}$, hence $p_{Q - 1}^{(1)} \le \bigl(\frac{1801}{898} + 1\bigr) p_{\mathrm{ext}} < \frac{31}{10} p_{\mathrm{ext}}$. By $\mathrm{PB}(r)$ on $G_{Q - 1}$, $\widetilde{\Sigma}_{Q - 1} \le C_r p_{Q - 1}^{(1)} + s_Z \le \frac{31}{10} C_r p_{\mathrm{ext}} + s_Z$, and (17) gives at most $\bigl(\frac{101}{100} - \frac{31}{8}\bigr) s_Z + \bigl(\frac{31}{10} C_r + 2 r + \frac{201}{100}\bigr) p_{\mathrm{ext}} \le 6 C_r p_{\mathrm{ext}} = C_{r + 1} p_{\mathrm{ext}}$.
+\item \emph{Subcase B3 ($Q \ge 2$ and $1 \le N \le 200 C_r U_{Q - 2}$).} Choose the unique non-top index $\alpha_0 \in \{0, \ldots, Q - 2\}$ with $200 C_r U_{\alpha_0 - 1} < N \le 200 C_r U_{\alpha_0}$. 1. \emph{Subcritical gadgets ($\alpha < \alpha_0$):} $p_< = \sum_{\alpha < \alpha_0} p_\alpha^{(1)} \le \sum_{\alpha < \alpha_0} s_\alpha < \frac{N}{100 C_r}$, and $\sum_{\alpha < \alpha_0} \widetilde{\Sigma}_\alpha < \frac{N}{100}$. 2. \emph{Supercritical gadgets ($\beta > \alpha_0$):} whenever $p_\beta^{(1)} \ge 1$, we have $1 \le p_\beta^{(1)} \le N \le 200 C_r U_{\alpha_0} < \Lambda_\beta$ by (14), so Lemma 5.1 applies to $(S_\beta, B''_\beta)$ and summing over $\beta > \alpha_0$ yields
+\begin{equation}
+\sum_{\beta = \alpha_0 + 1}^{Q - 1} \widetilde{\Sigma}_\beta
+\le \frac{3}{2} N - \frac{\eta_r}{4} \sum_{\beta = \alpha_0 + 1}^{Q - 1}
+\bigl(s_\beta - p_\beta^{(1)}\bigr). \tag{18}
+\end{equation}
+3. \emph{Critical gadget ($\alpha = \alpha_0$):} put $p_0 = p_{\alpha_0}^{(1)}$. If $p_0 = 0$, then $\widetilde{\Sigma}_{\alpha_0} = 0$ and (17)--(18) immediately yield $\bigl(\frac{151}{100} - \frac{31}{8}\bigr) s_Z + (2 r + 4) p_{\mathrm{ext}} \le C_{r + 1} p_{\mathrm{ext}}$. Suppose now $p_0 \ge 1$, and put $Z_0 = S_Z \cap Z_{\alpha_0}$, $z_0 = \lvert Z_0 \rvert$, and $X = S_{\alpha_0} \sqcup B''_{\alpha_0} \sqcup Z_0 \neq \emptyset$. Then $c''_{\alpha_0} \le z_0$, $\widetilde{\Sigma}_{\alpha_0} \le C_r p_0 + z_0$, and all $F$-edges between $X$ and $V(F) \setminus X$ are incident to $Z_0$. Writing $e_0 = \lvert E_F(Z_0, B''_{\alpha_0}) \rvert$, we have $2 p_0 - 2 p_{\mathrm{ext}} \le e_0 \le z_0$ and $\lvert E_F(X, V(F) \setminus X) \rvert = 2 z_0 - e_0$. Each connected component $R$ of the acyclic graph $F - X$ is a simple path obeying $g(R) + h(R) = 2$, where $g(R) = \sum_{v \in V(R)} (2 - \deg_F(v))$ and $h(R) = \lvert E_F(V(R), X) \rvert$. Letting $\mathcal{M}$ be the family of components $R$ with $(g(R), h(R)) = (0, 2)$, $m = \lvert \mathcal{M} \rvert$, and $m_1$ the number with $(g(R), h(R)) = (1, 1)$, we have $2 m + m_1 = 2 z_0 - e_0$ and $m_1 \le \sum_R g(R) \le 2 p_{\mathrm{ext}}$, so $2 m \ge 2 z_0 - e_0 - 2 p_{\mathrm{ext}}$. Using $e_0 \le z_0$ gives $z_0 \le 2 m + 2 p_{\mathrm{ext}}$, and using $z_0 \ge e_0 \ge 2 p_0 - 2 p_{\mathrm{ext}}$ gives $p_0 \le m + 2 p_{\mathrm{ext}}$; as $C_r \ge 9$,
+\begin{equation}
+\widetilde{\Sigma}_{\alpha_0} \le C_r p_0 + z_0
+\le (C_r + 2) m + (2 C_r + 2) p_{\mathrm{ext}}
+\le 2 C_r m + (2 C_r + 2) p_{\mathrm{ext}}. \tag{19}
+\end{equation}
+For each $R \in \mathcal{M}$, every vertex of $R$ has $\deg_F(v) = 2$, so $V(R) \cap B'_{\mathrm{iso}} = \emptyset$ and $\lvert V(R) \rvert \ge 2$; reattaching its two edges to $Z_0$ produces a simple path $Q_R$ in $F$ joining two distinct vertices $z_R^- \neq z_R^+$ of $Z_0 \subseteq Z_{\alpha_0}$ (equality would create a cycle disjoint from $S_{\alpha_0} \neq \emptyset$), which decomposes at $S_Z \setminus Z_0$ into $q(R) \ge 1$ segments $(z_{i - 1}, P_i, z_i)$ along pairwise distinct length-$\ge 2$ component paths $P_i$ in gadgets $\alpha_i \neq \alpha_0$, with $s(P_i) = \lvert V(P_i) \cap S_{\alpha_i} \rvert \ge 1$ and segment walk length $2 s(P_i) + 2$. At most $p_<$ components $R \in \mathcal{M}$ touch some $\alpha_i < \alpha_0$. Every remaining (\emph{good}) component $R \in \mathcal{M}$ uses only gadgets $\beta_i > \alpha_0$, so by (15) either (i) $q(R) \ge 16 C_r$, or (ii) $q(R) < 16 C_r$ and $\sum_i (2 s(P_i) + 2) > 128 \cdot 4^{r - 3} C_r = 64 C_r / \eta_r$. Because $\sum_{R \text{ good}} q(R) \le \sum_{\beta > \alpha_0} p_\beta^{(1)} \le N$, at most $N / (16 C_r)$ good components satisfy (i); every good component satisfying (ii) has $2 \sum_i (s(P_i) - 1) > 64 C_r / \eta_r - 64 C_r \ge 32 C_r / \eta_r$ (as $\eta_r \le 1 / 2$), contributing $\frac{\eta_r}{4} \sum_i (s(P_i) - 1) > 4 C_r > 2 C_r$. Summing over these pairwise disjoint paths and using $2 C_r p_< < N / 50$ gives
+\begin{equation}
+\frac{\eta_r}{4} \sum_{\beta = \alpha_0 + 1}^{Q - 1} \bigl(s_\beta - p_\beta^{(1)}\bigr)
+\ge 2 C_r m - 2 C_r p_< - \frac{N}{8}
+\ge 2 C_r m - \frac{29}{200} N. \tag{20}
+\end{equation}
+Adding the subcritical bound, (18), (19), and (20) inside (17) cancels $2 C_r m$ identically and yields, since $N = s_Z + p_{\mathrm{ext}}$,
+\begin{equation}
+\lvert E_{G_{\mathrm{raw}}}(S, B') \rvert - (4 - \eta_{r + 1}) s
+\le \Bigl(\frac{331}{200} - 4 + \eta_{r + 1}\Bigr) s_Z
++ \Bigl(2 C_r + 2 r + \frac{1131}{200}\Bigr) p_{\mathrm{ext}}
+\le C_{r + 1} p_{\mathrm{ext}}, \tag{21}
+\end{equation}
+because $\frac{331}{200} - 4 + \eta_{r + 1} \le \frac{331}{200} - \frac{31}{8} = -\frac{111}{50} < 0$ and $2 C_r + 2 r + \frac{1131}{200} < 6 C_r = C_{r + 1}$ for all $r \ge 3$ (as $4 C_r = 36 \cdot 6^{r - 3} \ge 36 > 2 r + 6$).
+\end{itemize}
+
+Table 2 records the exact rational coefficients in (21) for $3 \le r \le 7$, completing the proof of Lemma 5.2.
+\end{namedproof}
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational coefficients and positive $p_{\mathrm{ext}}$-margins in (21) for $3 \le r \le 7$.}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$r \to r + 1$ & $\eta_{r + 1}$ & $s_Z$ coeff. & $p_{\mathrm{ext}}$ coeff. & $C_{r + 1}$ & Slack \\
+\midrule
+$3 \to 4$ & $1/8$ & $-111/50$ & $5931/200$ & $54$ & $4869/200$ \\
+$4 \to 5$ & $1/32$ & $-1851/800$ & $24331/200$ & $324$ & $40469/200$ \\
+$5 \to 6$ & $1/128$ & $-7479/3200$ & $132731/200$ & $1944$ & $256069/200$ \\
+$6 \to 7$ & $1/512$ & $-29991/12800$ & $781131/200$ & $11664$ & $1551669/200$ \\
+$7 \to 8$ & $1/2048$ & $-120039/51200$ & $4669531/200$ & $69984$ & $9327269/200$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The inductive step \texorpdfstring{$\mathrm{IH}(r) \implies \mathrm{IH}(r + 1)$}{IH(r) implies IH(r + 1)}}
+
+\begin{theorem}
+For every integer $r \ge 3$, $\mathrm{IH}(r)$ implies $\mathrm{IH}(r + 1)$. Consequently, $\mathrm{IH}(r)$ holds for every integer $r \ge 3$.
+\end{theorem}
+
+\begin{namedproof}[Proof]
+Assume $\mathrm{IH}(r)$ with $r \ge 3$, and let $R_{\mathrm{new}} \ge 2$ and $\varepsilon_{\mathrm{new}} \in (0, 1 / 32]$ be given. Fix
+\[
+D = \max(2 R_{\mathrm{new}} + 2, 6), \qquad
+L = 16 C_r, \qquad
+g = 128 \cdot 4^{r - 3} C_r,
+\]
+
+noting that $2^{L + 1} - 1 > L = 16 C_r$ and $L, g \ge 1$. Define the strictly increasing density schedule $\varepsilon_{\mathrm{sc}}(0) = 0$ and $\varepsilon_{\mathrm{sc}}(k + 1) = \bigl(\frac{3}{4} - 2^{-(k + 2)}\bigr) \varepsilon_{\mathrm{new}}$ for $k \ge 0$, so $0 \le \varepsilon_{\mathrm{sc}}(k) < \varepsilon_{\mathrm{sc}}(k + 1) < \varepsilon_{\mathrm{new}} \le 1 / 32$ for every $k \ge 0$, and set $\varepsilon_{\mathrm{gad}}(0) = \frac{1}{4} \varepsilon_{\mathrm{new}}$ and $\varepsilon_{\mathrm{gad}}(k + 1) = \varepsilon_{\mathrm{sc}}(k + 1)$, so $0 < \varepsilon_{\mathrm{gad}}(k) < \varepsilon_{\mathrm{sc}}(k + 1)$ for all $k \ge 0$.
+
+\textbf{Step 1 ($M$-independent tower schedule).} A \emph{schedule state} is a tuple $\sigma = (\Delta, \rho, \gamma_H, k, \mu_{\mathrm{sum}}, M^\sharp)$ with $\Delta \ge 2$, $\rho \in (0, 1]$, $\gamma_H \in (0, 1 / 2]$, $k, \mu_{\mathrm{sum}} \in \mathbb{N}$, and $M^\sharp \ge 1$. For a given integer $M \ge 1$ and top set $Z$ with $\lvert Z \rvert = M$, an ordered list of attached gadgets $(G_0, \ldots, G_{q - 1})$ (with original right sizes $M_i = \lvert Z_i \rvert$, left sizes $n_{A, i} \le M_i / (2 D^2)$, defect sets $D_{0, i}$ of surviving right parts $B_i^{\mathrm{surv}}$, tree-sparsity parameters $(\gamma_i, \varepsilon_i)$, and $\lambda_i = \frac{\eta_r \gamma_i}{8 C_r} M_i$) \emph{realizes} $\sigma$ if:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item $\sum_{i < q} M_i \le D M$ and $\sum_{i < q} \lvert D_{0, i} \rvert \le \mu_{\mathrm{sum}}$;
+\item the partial assembled graph $H_q$ has maximum degree at most $\Delta$ and is $(\gamma_H M, \varepsilon_{\mathrm{sc}}(k))$-tree-sparse;
+\item $\rho M \le \min(n_{A, i}, \lambda_i)$ for all $i < q$, and $400 C_r n_{A, j} \le \min(n_{A, i}, \lambda_i)$ whenever $i < j < q$.
+\end{itemize}
+
+The empty list realizes $\sigma_{\mathrm{init}} = (2, 1, 1 / 2, 0, 0, 1)$ for every $M$. Moreover, because $n_{A, i} \le M_i$ and $\lvert B_i^{\mathrm{surv}} \rvert \le M_i$, the total vertex count of $H_q$ never exceeds $M + 2 \sum_{i < q} M_i \le (2 D + 1) M$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=4pt]
+\item \emph{One-leaf transition.} Given any state $\sigma$ and any rational slice-density floor $\theta \in (0, 1]$, set $R' = \max\bigl(2 D^2, \lceil 400 C_r / \rho \rceil\bigr) \ge 2$ and apply $\mathrm{IH}(r)$ with $(R', \varepsilon_{\mathrm{gad}}(k))$ to obtain $(\Delta_g, M_{0, g}, \gamma_g)$. Apply Lemma 4.1 with parameters $(\Delta, \Delta_g, \lceil (2 D + 1) / \theta \rceil, 2, \gamma_H, \gamma_g, \varepsilon_{\mathrm{sc}}(k), \varepsilon_{\mathrm{gad}}(k), \varepsilon_{\mathrm{sc}}(k + 1))$ to obtain $(D_{\mathrm{cap}}, M_*, \gamma_{\mathrm{out}})$. Define the successor state $\sigma'$ by
+\[
+\Delta' = \max(\Delta + 1, r + 1, \Delta_g), \quad
+\rho' = \min\Bigl(\rho,\, \theta \frac{\eta_r \gamma_g}{8 C_r},\,
+\theta \frac{r}{\Delta_g}\Bigr),
+\quad \gamma_H' = \theta \gamma_{\mathrm{out}},
+\]
+$k' = k + 1$, $\mu_{\mathrm{sum}}' = \mu_{\mathrm{sum}} + D_{\mathrm{cap}}$, and $M^{\sharp\prime} = \max\bigl(M^\sharp, \lceil M_{0, g} / \theta \rceil, \lceil M_* / \theta \rceil\bigr)$, completely independent of $M$. Whenever $M \ge M^{\sharp\prime}$, a list realizes $\sigma$, and a slice $Z_\alpha \subseteq Z$ has size $M_\alpha = \lvert Z_\alpha \rvert \ge \theta M$ with $\sum_{i < q} M_i + M_\alpha \le D M$, we have $M_\alpha \ge \max(M_{0, g}, M_*)$, $\lvert V(H_q) \rvert \le \lceil (2 D + 1) / \theta \rceil M_\alpha$, and a degree-$r$ gadget $G_0$ from $\mathrm{IH}(r)$ with $n_A \le M_\alpha / R'$ (hence $\lvert V(G_0) \rvert \le 2 M_\alpha$ and $400 C_r n_A \le \rho M \le \min(n_{A, i}, \lambda_i)$ for all $i < q$, while double-counting gives $r M_\alpha \le \Delta_g n_A$ and thus $n_A \ge \rho' M$ and $\lambda_\alpha \ge \rho' M$). Attaching $G_0$ to $Z_\alpha$ via Lemma 4.1 yields a list realizing $\sigma'$. If instead a slice is skipped, the old list already realizes $\sigma'$ by monotonicity of $(\Delta, \rho, \gamma_H, \varepsilon_{\mathrm{sc}}(k), \mu_{\mathrm{sum}})$.
+\item \emph{Depth-$h$ subtree transition ($0 \le h \le L$).} By induction on $h$, given $\sigma$ and $\theta \in (0, 1]$ we construct an $M$-independent state $\sigma'$: for $h = 0$, apply the one-leaf transition; for $h = h' + 1$, put $K = \Delta^{g + 1}$ and $\theta_{\mathrm{ch}} = \theta / (2 D L K)$, and compose $K$ copies of the depth-$h'$ transition with floor $\theta_{\mathrm{ch}}$. At execution time on a subset $Z_u \subseteq Z$ of size $\lvert Z_u \rvert \ge \theta M$, apply Lemma 2.2 to distance-$g$-color $Z_u$ inside the current graph $H_{\mathrm{cur}}$ using $K = \Delta^{g + 1}$ colors $C_0, \ldots, C_{K - 1}$, and process $c = K - 1, K - 2, \ldots, 0$ in strictly descending order: if $\lvert C_c \rvert \ge \theta_{\mathrm{ch}} M$, run the depth-$h'$ recursion on $C_c$; otherwise discard $C_c$ and skip to the next state. The total cardinality discarded at this node is at most $K \cdot \theta_{\mathrm{ch}} M = \frac{\theta M}{2 D L} \le \frac{\lvert Z_u \rvert}{2 D L}$, so the retained leaf mass obeys $\sum_{\alpha \text{ in } u} M_\alpha \ge \bigl(1 - \frac{1}{2 D L}\bigr)^h \lvert Z_u \rvert$, the leaves inside $u$ are attached in strictly reverse-lexicographic order, and every sibling color class is distance-$> g$ separated in the prefix graph present at its parent's entry.
+\item \emph{Full $D$-layer run.} Starting from $\sigma_{\mathrm{init}}$, run one top-layer leaf transition on all of $Z$ ($\theta = 1$), followed by $D - 1$ depth-$L$ subtree transitions, each on all of $Z$ ($\theta = 1$), yielding a final $M$-independent state $\sigma_{\mathrm{fin}} = (\Delta_{\mathrm{fin}}, \rho_{\mathrm{fin}}, \gamma_{\mathrm{fin}}, k_{\mathrm{fin}}, \mu_{\mathrm{fin}}, M_{\mathrm{fin}}^\sharp)$. For every $M \ge M_{\mathrm{fin}}^\sharp$, by Lemma 2.1(3) we have $(1 - \frac{1}{2 D L})^L \ge 1 - \frac{1}{2 D}$, so the resulting list of $Q \ge 1$ gadgets satisfies $\sum_{i < Q} M_i \le D M$ and
+\begin{equation}
+\sum_{i < Q} M_i \ge \Bigl(1 + (D - 1)\Bigl(1 - \frac{1}{2 D}\Bigr)\Bigr) M
+= \Bigl(D - \frac{1}{2} + \frac{1}{2 D}\Bigr) M
+> \Bigl(D - \frac{1}{2}\Bigr) M. \tag{22}
+\end{equation}
+\end{enumerate}
+
+\textbf{Step 2 (Verification of $\mathrm{PB}(r + 1)$).} Reversing the gadget index via $\mathrm{rev}(\alpha) = Q - 1 - \alpha$ produces a raw degree-$r$ tower assemblage $\mathcal{T}$ on $Z$: scale separation (14) comes directly from the chronological separation of $\sigma_{\mathrm{fin}}$, and for every non-top gadget $\alpha_0 < Q - 1$ (so $\mathrm{rev}(\alpha_0) \ge 1$ belongs to one of the $D - 1$ depth-$L$ tower layers), applying Theorem 3.1 to that layer's hierarchy with $H_0$ equal to the prefix graph of all strictly earlier layers and $\widehat{G}_\beta$ equal to the single-gadget graph of leaf $\beta$ (converting each gadget walk of length $\ell_i$ into a $Z$-to-$Z$ walk of length $\ell_i + 2 \ge 2$) yields (15) because $2^{L + 1} - 1 \ge 16 C_r$. Lemma 5.2 therefore gives $\mathrm{PB}(r + 1)$ for $G_{\mathrm{raw}}(\mathcal{T})$.
+
+\textbf{Step 3 (Exact right-side trimming).} Set $\Delta_{\mathrm{new}} = \Delta_{\mathrm{fin}}$, $\gamma_{\mathrm{new}} = \gamma_{\mathrm{fin}} / D \in (0, 1 / 2]$, and
+\[
+M_{0, \mathrm{new}} = (D - 1) \max\bigl(M_{\mathrm{fin}}^\sharp,\, 2 \mu_{\mathrm{fin}} + 2,\,
+2 D\bigr) \ge 1.
+\]
+
+Given any integer $M_{\mathrm{new}} \ge M_{0, \mathrm{new}}$, put $M = \lceil M_{\mathrm{new}} / (D - 1) \rceil$, so $M \ge \max(M_{\mathrm{fin}}^\sharp, 2 \mu_{\mathrm{fin}} + 2, 2 D)$ and $(D - 1) (M - 1) < M_{\mathrm{new}} \le (D - 1) M$. By (22) and $\mu_{\mathrm{fin}} \le M / 2$, the surviving right side obeys
+\[
+\lvert B_{\mathrm{raw}} \rvert \ge \sum_{i < Q} M_i - \sum_{i < Q} \lvert D_{0, i} \rvert
+> \Bigl(D - \frac{1}{2}\Bigr) M - \frac{M}{2} = (D - 1) M \ge M_{\mathrm{new}},
+\]
+
+while the left side $n_{A, \mathrm{raw}} = M + \sum_{i < Q} n_{A, i} \ge 1$ obeys $\sum_{i < Q} n_{A, i} \le \frac{1}{2 D^2} \sum_{i < Q} M_i \le \frac{M}{2 D} \le M$, so
+\[
+R_{\mathrm{new}} n_{A, \mathrm{raw}} \le 2 R_{\mathrm{new}} M \le (D - 2) M
+\le (D - 1)(M - 1) \le M_{\mathrm{new}},
+\]
+
+using $D \ge 2 R_{\mathrm{new}} + 2$ and $M \ge 2 D > D - 1$. Choosing an arbitrary subset $B_{\mathrm{new}} \subseteq B_{\mathrm{raw}}$ of exact cardinality $M_{\mathrm{new}}$ and passing to the induced subgraph $G_{\mathrm{new}} = G_{\mathrm{raw}}(\mathcal{T})[A_{\mathrm{raw}} \sqcup B_{\mathrm{new}}]$ preserves bipartiteness, exact right degree $r + 1$, maximum degree at most $\Delta_{\mathrm{new}}$, $\mathrm{PB}(r + 1)$, and $(\gamma_{\mathrm{new}} M_{\mathrm{new}}, \varepsilon_{\mathrm{new}})$-tree-sparsity (as $\gamma_{\mathrm{new}} M_{\mathrm{new}} = (\gamma_{\mathrm{fin}} / D) M_{\mathrm{new}} \le \gamma_{\mathrm{fin}} M$ and $\varepsilon_{\mathrm{sc}}(k_{\mathrm{fin}}) < \varepsilon_{\mathrm{new}}$). This establishes $\mathrm{IH}(r + 1)$. Induction on $r \ge 3$ from Theorem 4.3 yields $\mathrm{IH}(r)$ for all $r \ge 3$.
+\end{namedproof}
+
+\subsection{Proofs of Theorem 1.2, Corollary 1.3, and Theorem 1.1}
+
+\begin{namedproof}[Proof of Theorem 1.2]
+Given $r \ge 3$, $R \ge 2$, $g_0 \ge 0$, and $M_{\min} \ge 0$, set $g_1 = \max(g_0, 4)$ and $\varepsilon = \min\bigl(1 / 32, 1 / (g_1 + 1)\bigr) \in (0, 1 / 32]$. Apply $\mathrm{IH}(r)$ (Theorem 5.3) with $(R, \varepsilon)$ to obtain $(\Delta, M_0, \gamma)$, set $M = \max\bigl(M_0, M_{\min}, \lceil g_1 / \gamma \rceil\bigr)$, and let $G$ on $A \sqcup B$ ($\lvert A \rvert = n_A$, $\lvert B \rvert = M$) be the resulting bipartite graph. Then $M \ge M_{\min}$, $n_A \ge 1$, $R n_A \le M$, $\deg_G(b) = r$ for all $b \in B$, and $G$ is chord-light by Lemma 2.3. Since $\gamma M \ge g_1$ and $\varepsilon g_1 \le g_1 / (g_1 + 1) < 1$, $(\gamma M, \varepsilon)$-tree-sparsity forces every simple cycle of $G$ to have length strictly greater than $g_1 \ge g_0$. Finally, if two distinct vertices $b_1, b_2 \in B$ had $N_G(b_1) = N_G(b_2)$, then since $r \ge 3 \ge 2$ we could choose distinct $a_1, a_2 \in N_G(b_1) \subseteq A$, and $(b_1, a_1, b_2, a_2, b_1)$ would be a simple $4$-cycle in $G$, contradicting $4 \le g_1$.
+\end{namedproof}
+
+\begin{namedproof}[Proof of Corollary 1.3]
+Given $d \ge 1$ and $g_0 \ge 0$, apply Theorem 1.2 with $r = \max(3, 2 d)$, $R = 2$, $g_0$, and $M_{\min} = 2$ to obtain $G$ on $A \sqcup B$ with $2 n_A \le M$ and $\lvert E(G) \rvert = r M \ge 2 d M$. Since $2 (d - 1)(n_A + M) \le d (2 n_A + 2 M) \le 3 d M < 4 d M \le 2 \lvert E(G) \rvert$, we have $\lvert E(G) \rvert > (d - 1) \lvert V(G) \rvert$. Repeatedly deleting any vertex of current degree at most $d - 1$ strictly preserves the inequality $\lvert E(G[W]) \rvert > (d - 1) \lvert W \rvert$, so it must terminate at a nonempty subset $W' \subseteq A \sqcup B$ on which $H = G[W']$ has minimum degree at least $d$, hence $\lvert W' \rvert \ge d + 1$. As an induced subgraph of $G$, $H$ remains bipartite, has girth strictly greater than $g_0$, and is chord-light.
+\end{namedproof}
+
+\begin{namedproof}[Proof of Theorem 1.1]
+Let $K \in \mathbb{R}$ be arbitrary, and put $k = \max(3, \lceil K \rceil + 1)$, so $K \le k$. Apply $\mathrm{IH}(2 k)$ (Theorem 5.3) with $R = 2$ and $\varepsilon = 1 / 32$ to obtain a threshold $M_0 \ge 1$, and set $N_0 = 2 M_0 + 6$. For every integer $n \ge N_0$, let $M = \lfloor 2 n / 3 \rfloor \ge M_0$. The graph $G$ supplied by $\mathrm{IH}(2 k)$ on $A \sqcup B$ ($\lvert A \rvert = n_A$, $\lvert B \rvert = M$) is chord-light by Lemma 2.3, satisfies $2 n_A \le M$ and therefore $n_A + M \le \lfloor 3 M / 2 \rfloor \le n$, and has $\lvert E(G) \rvert = 2 k M$. Adding $n - (n_A + M)$ isolated vertices produces a chord-light simple graph $H$ on $n$ vertices with $\lvert E(H) \rvert = 2 k M \ge k n$ (since $n \ge 6$ implies $2 \lfloor 2 n / 3 \rfloor \ge n$). Thus $f(n) \ge k n$, so $f(n) / n \ge k \ge K$ for all $n \ge N_0$, proving (2). If $f(n) \le C n$ held eventually for some $C \in \mathbb{R}$, then $f(n) / n \le C$ for large $n \ge 1$, contradicting (2) at $K = \max(C, 0) + 1$; hence no uniform linear bound holds and $f(n)$ is not $O(n)$.
+\end{namedproof}
+
+\section{Small Values, Tripartite Baseline, and Sub-Exponential Upper Bound}
+
+We record the companion results formalized alongside Theorems 1.1--1.2 and Corollary 1.3.
+
+\subsection{Foundational properties, tripartite lower bound, and exact values for \texorpdfstring{$n \le 6$}{n <= 6}}
+
+\begin{proposition}
+Every acyclic graph is chord-light, and chord-lightness is preserved under pullback along injective vertex maps. For every $n \ge 0$, there exists a chord-light graph on $n$ vertices with $f(n)$ edges, $f(n) \le \binom{n}{2}$, and $f(n) = O(n)$ holds if and only if there exists $C > 0$ such that $\lvert E(G) \rvert \le C n$ for all $n \ge 0$ and all chord-light graphs $G$ on $n$ vertices.
+\end{proposition}
+
+\begin{namedproof}[Proof]
+Acyclic graphs satisfy the condition vacuously; an injective graph embedding sends cycles to cycles of the same length and maps chords injectively to chords. The set of chord-light simple graphs on $n$ vertices is finite and nonempty (it contains the empty graph), so the maximum $f(n)$ is attained and bounded by $\binom{n}{2}$. Because $f(0) = 0$, an eventual bound $f(n) \le C_0 n$ for $n \ge N$ extends to all $n \ge 0$ by taking $C = \max\bigl(C_0 + 1, \max_{1 \le m < N} f(m)\bigr) > 0$.
+\end{namedproof}
+
+\begin{proposition}
+For every integer $n \ge 6$, $f(n) \ge 3 n - 7$. Moreover, the exact values of $f(n)$ for $0 \le n \le 6$ are given by Table 3.
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Exact values of $f(n)$ for $0 \le n \le 6$ compared with $\binom{n}{2}$ and $3 n - 7$.}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$n$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ \\
+\midrule
+$f(n)$ & $0$ & $0$ & $1$ & $3$ & $6$ & $9$ & $11$ \\
+$\binom{n}{2}$ & $0$ & $0$ & $1$ & $3$ & $6$ & $10$ & $15$ \\
+$3 n - 7$ & --- & --- & --- & $2$ & $5$ & $8$ & $11$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{namedproof}[Proof]
+For $n \ge 6$, consider the complete tripartite graph $G = K_{1, 2, n - 3}$ with parts $P_1$ ($\lvert P_1 \rvert = 1$), $P_2$ ($\lvert P_2 \rvert = 2$), and $P_3$ ($\lvert P_3 \rvert = n - 3$); it has $1 \cdot 2 + 3 (n - 3) = 3 n - 7$ edges. For any simple cycle $C$ of length $\ell \ge 3$ in $G$, set $a = \lvert V(C) \cap P_1 \rvert \le 1$, $b = \lvert V(C) \cap P_2 \rvert \le 2$, and $c = \lvert V(C) \cap P_3 \rvert$, so $\ell = a + b + c$ and $\lvert E(G[V(C)]) \rvert = a b + (a + b) c$. Since $a + b \le 3$:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item if $a + b \le 2$, then $a b \le 1$ and $\lvert E(G[V(C)]) \rvert \le 1 + 2 c < 2 (a + b + c)$ (because $a + b \ge 1$);
+\item if $a + b = 3$, then $a = 1$, $b = 2$, $a b = 2$, and $\lvert E(G[V(C)]) \rvert = 2 + 3 c$. Since $P_3$ is an independent set, $c \le \lfloor \ell / 2 \rfloor$, whence $c \le a + b = 3$. Thus $2 \ell - \lvert E(G[V(C)]) \rvert = 2 (3 + c) - (2 + 3 c) = 4 - c \ge 1 > 0$.
+\end{itemize}
+
+Hence $K_{1, 2, n - 3}$ is chord-light and $f(n) \ge 3 n - 7$.
+
+For $0 \le n \le 4$, the complete graph $K_n$ is chord-light because every $\ell$-cycle ($\ell \in \{3, 4\}$) satisfies $\binom{\ell}{2} < 2 \ell$, so $f(n) = \binom{n}{2}$. For $n = 5$, $K_5$ fails on a $5$-cycle ($\binom{5}{2} = 10 = 2 \cdot 5$), whereas $K_5 - e$ has $9$ edges and is chord-light ($\ell \in \{3, 4\}$ satisfy $\binom{\ell}{2} < 2 \ell$, and $\ell = 5$ satisfies $9 < 10$), giving $f(5) = 9$. For $n = 6$, $K_{1, 2, 3}$ gives $f(6) \ge 11$; conversely, suppose a simple graph $G$ on $6$ vertices has at least $12$ edges. If $G$ contains a vertex $v$ of degree at most $2$, then $G - v$ has $5$ vertices and at least $10$ edges, so $G - v \cong K_5$, which has a $5$-cycle with $5$ chords. Otherwise $\delta(G) \ge 3 = 6 / 2$, so by Dirac's condition $G$ contains a Hamiltonian $6$-cycle $C$, which spans all $6$ vertices and therefore has $\lvert E(G) \rvert - 6 \ge 6$ chords, a contradiction. Hence $f(6) = 11$.
+\end{namedproof}
+
+\subsection{Bipartite doubling rigidity and self-contained sub-exponential upper bound}
+
+\begin{lemma}
+Let $G = (V, E)$ be a nonempty finite bipartite chord-light graph with minimum degree $\delta(G) \ge d \ge 2$. There exists a nonempty monochromatic subset $E_0 \subseteq V$ such that $\lvert N_G(E_0) \rvert \le 2 \lvert E_0 \rvert - 1$ and $d \lvert E_0 \rvert < 2 \lvert V \rvert$.
+\end{lemma}
+
+\begin{namedproof}[Proof]
+Choose a simple path $P = (v_0, v_1, \ldots, v_L)$ of maximum length in $G$. Every neighbor of $v_0$ lies on $P$, and by bipartiteness has odd index along $P$. Let $\mathcal{P}$ be the family of all maximum-length simple paths in $G$ ending at $v_L$ with the same vertex set $V(P)$ obtained by iterative endpoint rotations from $P$, and let $E_0$ be the set of initial endpoints $u_0$ of paths in $\mathcal{P}$. Every path in $\mathcal{P}$ has the same length $L$, so all vertices of $E_0$ belong to the same bipartition class as $v_0$ (as their parity of distance to $v_L$ is fixed). For any $u_0 \in E_0$ traced by $(u_0, u_1, \ldots, u_L) \in \mathcal{P}$ and any neighbor $w = u_i \in N_G(u_0)$ with $i \ge 1$, the rotated path $(u_{i - 1}, u_{i - 2}, \ldots, u_0, u_i, u_{i + 1}, \ldots, u_L)$ also belongs to $\mathcal{P}$, so $u_{i - 1} \in E_0$. Tracking neighbors along the original ordering of $P = (v_0, \ldots, v_L)$, every vertex $w = v_j \in N_G(E_0)$ must have at least one of $v_{j - 1}$ or $v_{j + 1}$ in $E_0$: in fact, if $v_j$ is adjacent to some $u_0 \in E_0$, then on the path $Q \in \mathcal{P}$ starting at $u_0$, the edges of $Q$ incident to $v_j$ coincide with $\{v_{j - 1}, v_j\}$ and $\{v_j, v_{j + 1}\}$ whenever neither $v_{j - 1}$ nor $v_{j + 1}$ has been broken by a prior rotation, so the predecessor of $v_j$ on $Q$ is either $v_{j - 1}$ or $v_{j + 1}$, placing $v_{j - 1} \in E_0$ or $v_{j + 1} \in E_0$. Since each $x = v_k \in E_0$ has at most two adjacent indices $k - 1, k + 1$ along $P$, and for $v_0 \in E_0$ only $k + 1 = 1$ exists, we obtain $\lvert N_G(E_0) \rvert \le 2 \lvert E_0 \rvert - 1$.
+
+Moreover, let $j_{\max} = \max\{j : v_j \in N_G(E_0)\}$, and choose a path $Q = (u_0, \ldots, u_L) \in \mathcal{P}$ with $u_0$ adjacent to some neighbor achieving the maximum index $m$ along $Q$ over all pairs; simpler still, take $u_0 \in E_0$ adjacent to $v_{j_{\max}}$. On the initial segment $S = \{v_0, v_1, \ldots, v_{j_{\max}}\}$ of $P$, both $E_0$ and $N_G(E_0)$ are contained in $S$ (every $x \in E_0$ satisfies $x = v_k$ with $k < j_{\max}$ because $v_{j_{\max} + 1}$ cannot lie in $E_0$ without being rotated from an even larger neighbor, ensured by restricting $\mathcal{P}$ to rotations inside $S$). Furthermore, the closing edge between $u_0$ and $v_{j_{\max}}$ turns the initial segment of $Q$ up to $v_{j_{\max}}$ into a simple cycle $C$ with $V(C) = S$. Since $G$ is chord-light, $\lvert E(G[S]) \rvert < 2 \lvert S \rvert \le 2 \lvert V \rvert$. On the other hand, every edge leaving $E_0$ lands in $N_G(E_0) \subseteq S$, and $E_0$ is an independent set, so $d \lvert E_0 \rvert \le \sum_{x \in E_0} \deg_G(x) \le \lvert E(G[S]) \rvert < 2 \lvert V \rvert$.
+\end{namedproof}
+
+\begin{namedproof}[Proof of Theorem 1.4]
+Suppose for contradiction that every vertex of $G$ has degree at least $8$. Lemma 6.3 with $d = 8$ gives a nonempty monochromatic set $E_0 \subseteq V$ with $\lvert N_G(E_0) \rvert \le 2 \lvert E_0 \rvert - 1$ and $8 \lvert E_0 \rvert < 2 \lvert V \rvert$, so $4 \lvert E_0 \rvert \le \lvert V \rvert$. The small-set doubling hypothesis then requires $\lvert N_G(E_0) \rvert \ge 2 \lvert E_0 \rvert$, a contradiction.
+\end{namedproof}
+
+\begin{namedproof}[Proof of Theorem 1.5]
+Let $n \ge 3$ and let $G$ be a chord-light simple graph on $n$ vertices with $\lvert E(G) \rvert = f(n)$. Choose a bipartition $\mathrm{side} : V(G) \to \{0, 1\}$ maximizing the number of crossing edges, and let $G_b$ be the spanning bipartite subgraph of crossing edges. Flipping the side of any single vertex $v$ cannot increase the cut, so $\deg_G(v) \le 2 \deg_{G_b}(v)$ for all $v$, and hence $\lvert E(G) \rvert \le 2 \lvert E(G_b) \rvert$. Moreover, $G_b$ is chord-light: every cycle of $G_b$ is a cycle of $G$ of the same length with no more chords.
+
+We observe a one-step bipartite density-shrinking lemma: if $H$ is a finite bipartite chord-light graph on $N$ vertices with $\lvert E(H) \rvert > \alpha N$ and $\alpha \ge 1$, pick a minimum-cardinality subset $U \subseteq V(H)$ with $\lvert E(H[U]) \rvert > \alpha \lvert U \rvert$. Minimality implies $\deg_{H[U]}(u) > \alpha$ for all $u \in U$, so $\delta(H[U]) \ge d = \lfloor \alpha \rfloor + 1 \ge 2$ (and in particular, picking an edge $u v$ of $H[U]$, the disjointness of $N_{H[U]}(u)$ and $N_{H[U]}(v)$ yields $N \ge \lvert U \rvert > 2 \alpha$). Applying Lemma 6.3 to $H[U]$ gives a nonempty monochromatic set $E_0 \subseteq U$ with $\lvert N_{H[U]}(E_0) \rvert \le 2 \lvert E_0 \rvert - 1$ and $d \lvert E_0 \rvert < 2 \lvert U \rvert \le 2 N$. Setting $W = E_0 \cup N_{H[U]}(E_0)$, we have $\lvert W \rvert < 3 \lvert E_0 \rvert < (6 / \alpha) N$ (since $d > \alpha$) and $\lvert E(H[W]) \rvert \ge d \lvert E_0 \rvert > (\alpha / 3) \lvert W \rvert$.
+
+Now suppose for contradiction that $f(n) > 12 n \exp(\sqrt{2 \log 3 \cdot \log n})$, so $\lvert E(G_b) \rvert > \alpha_0 n$ with $\alpha_0 = 6 \exp(x \log 3)$ and $x = \sqrt{2 \log n / \log 3} > 0$ (since $n \ge 3$ gives $x \log 3 = \sqrt{2 \log 3 \cdot \log n}$ and in fact $x > 1$). Put $t = \lfloor x \rfloor - 1 \ge 0$. For every $0 \le i \le t$, we have $\alpha_0 / 3^i = 6 \exp((x - i) \log 3) \ge 6 \ge 1$. Iterating the shrinking step $t$ times produces a subset $W_t \subseteq V(G_b)$ satisfying $\lvert E(G_b[W_t]) \rvert > (\alpha_0 / 3^t) \lvert W_t \rvert$ and
+\[
+\lvert W_t \rvert
+\le n \Bigl(\frac{6}{\alpha_0}\Bigr)^t 3^{t (t - 1) / 2}
+= n \cdot 3^{-t x + t (t - 1) / 2}.
+\]
+
+On the other hand, the minimum-cardinality bound on $G_b[W_t]$ requires $\lvert W_t \rvert > 2 (\alpha_0 / 3^t) = 12 \cdot 3^{x - t}$. Comparing the two bounds gives $n > 12 \cdot 3^{(t + 1) x - t (t + 1) / 2}$. Set $m = t + 1 = \lfloor x \rfloor$, so $x - 1 < m \le x$. Because $(x - m)(x - m - 1) \le 0$ for $m \in (x - 1, x]$, we have $m x - m (m - 1) / 2 = \frac{1}{2} x^2 + \frac{1}{2} m (2 x - m + 1) - \frac{1}{2} x^2 \ge \frac{1}{2} x^2$ (explicitly, $2 m x - m (m - 1) - x^2 = m - (x - m)^2 > m - 1 \ge 0$ since $m = \lfloor x \rfloor \ge 1$ and $0 \le x - m < 1$). Therefore
+\[
+12 \cdot 3^{m x - m (m - 1) / 2} \ge 12 \cdot 3^{x^2 / 2}
+= 12 \exp\Bigl(\frac{x^2}{2} \log 3\Bigr) = 12 \exp(\log n) = 12 n > n,
+\]
+
+a contradiction. This proves (4).
+\end{namedproof}
+
+\section{Formalization in Lean}
+
+The entire development is formalized in \leandecl{Erdos642.\allowbreak{}lean} against Mathlib using only the three standard foundational axioms \leandecl{propext}, \leandecl{Classical.\allowbreak{}choice}, and \leandecl{Quot.\allowbreak{}sound}. The definitions \leandecl{Erdos642.\allowbreak{}Cycles\allowbreak{}Have\allowbreak{}More\allowbreak{}Vertices\allowbreak{}Than\allowbreak{}Chords} and \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges} match the problem specification verbatim, and all auxiliary constructions and intermediate inductive structures are marked \leandecl{private}. In strictly ascending source order, the public declarations of namespace \leandecl{Erdos642} are:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt,topsep=4pt]
+\item \leandecl{Erdos642.\allowbreak{}Cycles\allowbreak{}Have\allowbreak{}More\allowbreak{}Vertices\allowbreak{}Than\allowbreak{}Chords} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L63}): predicate asserting that every simple cycle \leandecl{c} of a simple graph \leandecl{G} has strictly fewer chords than \leandecl{c.\allowbreak{}length}.
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L69}): the extremal edge count $f(n)$ over all chord-light simple graphs on {\ttfamily\small Fin n}, as in (1).
+\item \leandecl{Erdos642.\allowbreak{}cycles\allowbreak{}Have\allowbreak{}More\allowbreak{}Vertices\allowbreak{}Than\allowbreak{}Chords\_\allowbreak{}of\_\allowbreak{}is\allowbreak{}Acyclic} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L215}): acyclic graphs are chord-light (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}cycles\allowbreak{}Have\allowbreak{}More\allowbreak{}Vertices\allowbreak{}Than\allowbreak{}Chords\_\allowbreak{}comap} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L220}): pullback invariance of chord-lightness along injective maps (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}le\_\allowbreak{}max\allowbreak{}Edges} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L249}): every chord-light graph on {\ttfamily\small Fin n} has at most {\ttfamily\small maxEdges n} edges (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}exists\_\allowbreak{}max\allowbreak{}Edges} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L255}): attainment of {\ttfamily\small maxEdges n} for every $n$ (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}le\_\allowbreak{}choose\_\allowbreak{}two} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L267}): {\ttfamily\small maxEdges n <= n.choose 2} (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}zero} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L275}): {\ttfamily\small maxEdges 0 = 0} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}is\allowbreak{}Big\allowbreak{}O\_\allowbreak{}iff\_\allowbreak{}uniform\_\allowbreak{}edge\_\allowbreak{}bound} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L280}): equivalence between {\ttfamily\small maxEdges n = O(n)} and a uniform linear edge bound over all $n$ (Proposition 6.1).
+\item \leandecl{Erdos642.\allowbreak{}three\_\allowbreak{}mul\_\allowbreak{}sub\_\allowbreak{}seven\_\allowbreak{}le\_\allowbreak{}max\allowbreak{}Edges} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L523}): tripartite lower bound {\ttfamily\small 3 * n - 7 <= maxEdges n} for all $n \ge 6$ (Proposition 6.2).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}one} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L689}): {\ttfamily\small maxEdges 1 = 0} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}two} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L692}): {\ttfamily\small maxEdges 2 = 1} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}three} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L696}): {\ttfamily\small maxEdges 3 = 3} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}four} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L700}): {\ttfamily\small maxEdges 4 = 6} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}five} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L705}): {\ttfamily\small maxEdges 5 = 9} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}six} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L819}): {\ttfamily\small maxEdges 6 = 11} (Table 3).
+\item \leandecl{Erdos642.\allowbreak{}exists\_\allowbreak{}degree\_\allowbreak{}le\_\allowbreak{}seven\_\allowbreak{}of\_\allowbreak{}doubling} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L1285}): bipartite small-set doubling rigidity bound $\delta(G) \le 7$ (Theorem 1.4).
+\item \leandecl{Erdos642.\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}le\_\allowbreak{}subexp} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L1460}): self-contained upper bound (4) for all $n \ge 3$ (Theorem 1.5).
+\item \leandecl{Erdos642.\allowbreak{}exists\_\allowbreak{}bipartite\_\allowbreak{}chord\allowbreak{}Light\_\allowbreak{}high\allowbreak{}Girth} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L8711}): arbitrarily large unbalanced bipartite chord-light graphs of right degree $r \ge 3$, imbalance $R n_A \le M$, distinct right neighborhoods, and girth strictly greater than $g_0$ (Theorem 1.2).
+\item \leandecl{Erdos642.\allowbreak{}exists\_\allowbreak{}bipartite\_\allowbreak{}chord\allowbreak{}Light\_\allowbreak{}min\allowbreak{}Degree\_\allowbreak{}high\allowbreak{}Girth} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L8732}): finite bipartite chord-light graphs of minimum degree at least $d$ and girth strictly greater than $g_0$ (Corollary 1.3).
+\item \leandecl{Erdos642.\allowbreak{}tendsto\_\allowbreak{}max\allowbreak{}Edges\_\allowbreak{}div\_\allowbreak{}at\allowbreak{}Top} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L8792}): divergence {\ttfamily\small (maxEdges n : Real) / n -> +infty} as $n \to +\infty$, proving (2) (Theorem 1.1).
+\item \leandecl{Erdos642.\allowbreak{}not\_\allowbreak{}uniform\_\allowbreak{}edge\_\allowbreak{}bound} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L8797}): nonexistence of a uniform linear bound {\ttfamily\small maxEdges n <= C * n} (Theorem 1.1).
+\item \leandecl{Erdos642.\allowbreak{}not\_\allowbreak{}erdos\_\allowbreak{}642} (\leandecl{Erdos642.\allowbreak{}lean\allowbreak\#L8803}): refutation of the linear bound, proving that {\ttfamily\small (fun n : Nat => (maxEdges n : Real))} is not \leandecl{O(n)} along \leandecl{at\allowbreak{}Top} (Theorem 1.1).
+\end{itemize}
+
+\begin{thebibliography}{99}
+
+\bibitem{ref1} Thomas F. Bloom, \emph{Erdos Problem \#642}, Erdos Problems, last edited January 28, 2026. \url{https://www.erdosproblems.com/642}
+
+\bibitem{ref2} Guantao Chen, Paul Erdos, and William Staton, \emph{Proof of a conjecture of Bollobas on nested cycles}, J. Combin. Theory Ser. B \textbf{66} (1996), no. 1, 38--43. \url{https://doi.org/10.1006/jctb.1996.0005}
+
+\bibitem{ref3} Nemanja Draganic and Antonio Girao, \emph{Cycles with almost linearly many chords}, preprint (2026). \url{https://arxiv.org/abs/2601.08769}
+
+\bibitem{ref4} Nemanja Draganic, Abhishek Methuku, David Munha Correia, and Benny Sudakov, \emph{Cycles with many chords}, Random Structures Algorithms \textbf{65} (2024), no. 1, 3--16. \url{https://doi.org/10.1002/rsa.21207}
+
+\bibitem{ref5} Zdenek Dvorak, Beatriz Martins, Stephan Thomasse, and Nicolas Trotignon, \emph{Lollipops, dense cycles and chords}, preprint (2025). \url{https://arxiv.org/abs/2502.04726}
+
+\bibitem{ref6} Paul Erdos, \emph{Graph theory and probability}, Canad. J. Math. \textbf{11} (1959), 34--38. \url{https://doi.org/10.4153/cjm-1959-003-9}
+
+\bibitem{ref7} Paul Erdos, \emph{Some recent problems and results in graph theory}, Discrete Math. \textbf{164} (1997), no. 1--3, 81--85. \url{https://doi.org/10.1016/S0012-365X(96)00044-1}
+
+\bibitem{ref8} Ronald J. Gould, \emph{Results and problems on chorded cycles: a survey}, Graphs Combin. \textbf{38} (2022), no. 6, Art. 189. \url{https://doi.org/10.1007/s00373-022-02586-9}
+
+\bibitem{ref9} Oliver Janzer and Benny Sudakov, \emph{Resolution of the Erdos--Sauer problem on regular subgraphs}, Forum Math. Pi \textbf{11} (2023), Art. e19. \url{https://doi.org/10.1017/fmp.2023.19}
+
+\bibitem{ref10} Daniela Kuhn and Deryk Osthus, \emph{Induced subdivisions in $K_{s,s}$-free graphs of large average degree}, Combinatorica \textbf{24} (2004), no. 2, 287--304. \url{https://doi.org/10.1007/s00493-004-0017-8}
+
+\bibitem{ref11} L. Pyber, V. Rodl, and E. Szemeredi, \emph{Dense graphs without 3-regular subgraphs}, J. Combin. Theory Ser. B \textbf{63} (1995), no. 1, 41--54. \url{https://doi.org/10.1006/jctb.1995.1004}
+
+\bibitem{ref12} Carsten Thomassen, \emph{Girth in graphs}, J. Combin. Theory Ser. B \textbf{35} (1983), no. 2, 129--141. \url{https://doi.org/10.1016/0095-8956(83)90067-9}
+
+\end{thebibliography}
+
+\end{document}
