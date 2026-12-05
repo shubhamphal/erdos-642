@@ -2855,6 +2855,25 @@ private noncomputable def cfgEdges {R N : ℕ}
   ((B₀ ×ˢ (univ : Finset (Fin 3))).filter fun x => (σ x).1 ∈ S₀).card
 
 open scoped Classical in
+private lemma p642_induced_le_bip {N M : ℕ} (G : SimpleGraph (Fin N ⊕ Fin M))
+    (hbp : IsSumBipartite G) (W : Finset (Fin N ⊕ Fin M)) (S₀ : Finset (Fin N))
+    (B₀ : Finset (Fin M)) (hS : ∀ a, a ∈ S₀ ↔ .inl a ∈ W) (hB : ∀ b, b ∈ B₀ ↔ .inr b ∈ W) :
+    inducedEdgeCount G W ≤ bipEdgeCount G S₀ B₀ := by
+  unfold inducedEdgeCount bipEdgeCount
+  let E := (S₀ ×ˢ B₀).filter fun ab => G.Adj (.inl ab.1) (.inr ab.2)
+  refine (card_le_card (t := E.attach.image fun ⟨ab, h⟩ =>
+      s((⟨.inl ab.1, (hS ab.1).mp (mem_product.mp (mem_filter.mp h).1).1⟩ : W),
+        ⟨.inr ab.2, (hB ab.2).mp (mem_product.mp (mem_filter.mp h).1).2⟩))
+    fun e he => ?_).trans (card_image_le.trans card_attach.le)
+  induction e using Sym2.ind with | _ x y =>
+    obtain ⟨u, hu⟩ := x; obtain ⟨v, hv⟩ := y; have ha : G.Adj u v := mem_edgeFinset.mp he
+    cases u <;> cases v
+    · exact absurd ha (hbp.1 _ _)
+    · exact mem_image.mpr ⟨⟨(_, _), mem_filter.mpr ⟨mem_product.mpr ⟨(hS _).mpr hu, (hB _).mpr hv⟩, ha⟩⟩, mem_attach _ _, rfl⟩
+    · exact mem_image.mpr ⟨⟨(_, _), mem_filter.mpr ⟨mem_product.mpr ⟨(hS _).mpr hv, (hB _).mpr hu⟩, (G.adj_comm _ _).mp ha⟩⟩, mem_attach _ _, Sym2.eq_swap⟩
+    · exact absurd ha (hbp.2 _ _)
+
+open scoped Classical in
 private lemma p642_ih3f {R N M : ℕ} {τ τ₀ ε : ℚ} (hR : 1 ≤ R)
     (σ : Fin (2 * R * N) × Fin 3 ≃ Fin N × Fin (6 * R)) (D₀ : Finset (Fin (2 * R * N)))
     (hrm : M ≤ 2 * R * N - D₀.card) (h2τ : (2 : ℚ) ≤ τ₀) (hτ : τ ≤ τ₀)
@@ -2965,26 +2984,7 @@ private lemma p642_ih3f {R N M : ℕ} {τ τ₀ ε : ℚ} (hR : 1 ≤ R)
             · exact ⟨⟨_, mem_filter.mpr ⟨mem_univ _, huW⟩⟩, ⟨_, mem_filter.mpr ⟨mem_univ _, hzW⟩⟩⟩
             · exact ⟨⟨_, mem_filter.mpr ⟨mem_univ _, hzW⟩⟩, ⟨_, mem_filter.mpr ⟨mem_univ _, huW⟩⟩⟩
             · exact absurd ha' (hbp.2 _ _)
-      have hnd : inducedEdgeCount G W ≤ cfgEdges σ S₀ (B₀.image emb) := by
-        rw [← hbeq, hdef]
-        refine (card_le_card (t := ((S₀ ×ˢ B₀).filter fun ab =>
-            G.Adj (.inl ab.1) (.inr ab.2)).attach.image fun ⟨ab, h⟩ =>
-              s((⟨.inl ab.1, (mem_filter.mp (mem_product.mp (mem_filter.mp h).1).1).2⟩ : W),
-                ⟨.inr ab.2, (mem_filter.mp (mem_product.mp (mem_filter.mp h).1).2).2⟩))
-          fun e he => ?_).trans (card_image_le.trans card_attach.le)
-        induction e using Sym2.ind with
-        | _ x y =>
-            obtain ⟨u, hu⟩ := x; obtain ⟨v, hv⟩ := y
-            have ha : G.Adj u v := mem_edgeFinset.mp he
-            have huW : u ∈ W := hu; have hvW : v ∈ W := hv
-            cases u <;> cases v
-            · exact absurd ha (hbp.1 _ _)
-            · exact mem_image.mpr ⟨⟨(_, _), mem_filter.mpr ⟨mem_product.mpr
-                ⟨by simp [S₀, huW], by simp [B₀, hvW]⟩, ha⟩⟩, mem_attach _ _, rfl⟩
-            · exact mem_image.mpr ⟨⟨(_, _), mem_filter.mpr ⟨mem_product.mpr
-                ⟨by simp [S₀, hvW], by simp [B₀, huW]⟩, (G.adj_comm _ _).mp ha⟩⟩,
-                mem_attach _ _, Sym2.eq_swap⟩
-            · exact absurd ha (hbp.2 _ _)
+      have hnd : inducedEdgeCount G W ≤ cfgEdges σ S₀ (B₀.image emb) := (p642_induced_le_bip G hbp W S₀ B₀ (fun _ => by simp [S₀]) (fun _ => by simp [B₀])).trans (hbeq S₀ B₀).le
       have hBc := card_image_of_injective B₀ hinj
       have hsc : S₀.card + (B₀.image emb).card = W.card := by rw [hBc, hWc]
       have hcl := hcl S₀ (B₀.image emb) (card_pos.mpr hSB.1) (hBc.symm ▸ card_pos.mpr hSB.2)
